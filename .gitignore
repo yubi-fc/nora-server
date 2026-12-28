@@ -1,0 +1,8 @@
+node.exe
+cloudflared*
+licenses/
+runtime/
+maker.json
+room.json
+before/
+new/

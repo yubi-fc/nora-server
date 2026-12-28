@@ -1,0 +1,13 @@
+{
+ "ver": "0.10.35",
+ "node": 22,
+ "note": "最初の公開",
+ "files": {
+  "server.js": "35a18ab4f04a92a6bd7d403b8529fe04f98146db58012bdfc2128476bc77b520",
+  "shared.js": "ae37d6f7251468b47f5f1fcf1546321cfac50355fd7cebf3eaea8bd9e560990d",
+  "tunnel.js": "b6147fd86da21b639f74d58dcca3f42cda85cd8d44de5a11a6d3d967d190baee",
+  "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
+  "update.js": "f6fa370f8138485f336774c6b61c3c280f00e383182851591e5ddd4168c1ea50"
+ },
+ "sig": "R/e71TnRyBIj4ybxqsIZIo7ro2DCUFNz9A+cqcjWW8PkMFojytr8i2jRC/wDUAyGesrs7XFHVYNZNtGX5G04BQ=="
+}

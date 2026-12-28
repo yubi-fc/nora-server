@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部屋を作る｜YUBi FC</title>
+<style>
+:root { --slate: #15301f; --chalk: #f3f6ee; --dim: #b9c8b8; --you: #f5c531; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 20px; background: #2f7a3b; color: var(--chalk); font: 500 16px/1.6 "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+main { width: min(100%, 460px); background: var(--slate); border: 6px solid #6b4a2b; border-radius: 4px; padding: 26px 26px 28px; box-shadow: 0 14px 40px rgba(0, 0, 0, .4); }
+h1 { margin: 0 0 18px; font-size: 26px; line-height: 1.3; overflow-wrap: anywhere; }
+form, #open, #opening { display: grid; gap: 18px; }
+.check { display: flex; gap: 10px; align-items: center; color: var(--chalk); cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--you); }
+.note { font-size: 14px; padding: 12px 14px; border-radius: 6px; background: #0d2115; }
+label, dt { font-weight: 700; font-size: 14px; color: var(--dim); }
+input, select { width: 100%; margin-top: 4px; padding: 11px 12px; font-family: inherit; font-size: 18px; font-weight: 700; color: var(--chalk); background: #0d2115; border: 2px solid rgba(243, 246, 238, .3); border-radius: 6px; }
+.rules { margin: 0; padding: 10px 14px 14px; border: 2px solid rgba(243, 246, 238, .3); border-radius: 6px; display: grid; gap: 10px; }
+.rules legend { padding: 0 6px; font-weight: 700; font-size: 14px; color: var(--dim); }
+.rules .check, .check:has(small) { flex-wrap: wrap; }
+.check small { flex-basis: 100%; margin: 0 0 0 34px; }
+small { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--dim); }
+button { padding: 14px; font-family: inherit; font-size: 18px; font-weight: 700; border: 0; border-radius: 4px; cursor: pointer; color: #1b1405; background: var(--you); box-shadow: 0 4px 0 #a07c12; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
+.box { display: grid; gap: 12px; padding: 14px; border-radius: 6px; background: rgba(0, 0, 0, .22); }
+@media (max-width: 460px) { .pair { grid-template-columns: 1fr; } }
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 #a07c12; }
+button:disabled { opacity: .55; cursor: default; }
+button.sub { color: var(--chalk); background: #35583f; box-shadow: 0 4px 0 #1f3a28; }
+:is(input, select, button, a):focus-visible { outline: 3px solid var(--chalk); outline-offset: 2px; }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; align-items: baseline; }
+dd { margin: 0; font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
+a { color: var(--you); }
+p { margin: 0; }
+#folk, #outs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#folk li, #outs li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 8px 8px 8px 12px; border-radius: 6px; background: #0d2115; }
+#folk b, #outs b { overflow-wrap: anywhere; line-height: 1.35; } #folk small, #outs small { margin: 0; }
+#folk button, #outs button { grid-column: 2; grid-row: 1 / span 2; padding: 8px 12px; font-size: 14px; }
+h2 { margin: 0; font-size: 16px; }
+#ver { margin-top: 16px; font-size: 13px; color: var(--dim); }
+#ver.old { color: var(--you); font-weight: 700; }
+#msg { margin-top: 16px; min-height: 1.6em; color: #ffb3ae; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <form id="make" hidden>
+    <h1 style="margin:0">部屋を作る</h1>
+    <label>部屋の名前<input id="name" maxlength="20" required autocomplete="off"></label>
+    <label>合言葉<input id="pass" maxlength="20" autocomplete="off"><small>空にすると、ロビーを見た人は誰でも入れます。</small></label>
+    <div><div class="pair"><label>人数<select id="size"><option value="3">3対3</option><option value="4">4対4</option><option value="5">5対5</option><option value="6">6対6</option><option value="7">7対7</option><option value="8">8対8</option><option value="9">9対9</option><option value="10" selected>10対10</option><option value="11">11対11</option></select></label><label>コートの広さ<select id="pitch"><option value="">人数に合わせる</option><option value="small">小さめ（29×45m）</option><option value="mid">中くらい（45×68m）</option><option value="full">実物大（68×105m）</option></select></label></div>
+    <small>キーパーはCPUです。11対11なら20人、5対5なら8人まで参加でき、人のいない場所はCPUが動かします。</small></div>
+    <fieldset class="rules" id="rules"><legend>ルール</legend>
+      <label class="check"><input type="checkbox" value="1" checked>オフサイド</label>
+      <label class="check"><input type="checkbox" value="2" checked>スローイン<small>オフにすると、横のラインに高いフェンスが立ちます。</small></label>
+      <label class="check"><input type="checkbox" value="4" checked>ゴールキック・コーナーキック<small>オフにすると、ゴール側のラインに高いフェンスが立ちます。</small></label>
+      <label class="check"><input type="checkbox" value="8" checked>ファール<small>アンパイアの近くで倒したりつかんだりすると、フリーキックかPK。くり返しや決定機ではカードも出ます。</small></label>
+    </fieldset>
+    <label>1試合の長さ<select id="min"><option value="3">3分</option><option value="5">5分</option><option value="10">10分</option></select></label>
+    <label class="check"><input type="checkbox" id="hall" checked>参加者を待ってから始める<small>入った人がポジション表で待ち、全員が「準備OK」を押すと始まります。オフにすると、1人目が入ったらすぐ始まります。</small></label>
+    <label class="check"><input type="checkbox" id="duel">クラブ対抗戦の部屋にする<small>先に来た2つのクラブの対戦になります。それぞれのクラブの人だけが、自分のクラブの側に入れます。両方がそろって準備OKになると始まります。クラブの成績に残るのは公式ルームの対抗戦だけです。</small></label>
+    <label class="check"><input type="checkbox" id="auto">次から、起動したら自動でこの部屋を開く</label>
+    <p class="note" id="public" hidden>部屋を作ると、このPCの部屋がインターネットに公開されます。外から見えるのはゲーム画面と試合だけで、部屋を閉じると公開も止まります。合言葉には、ほかで使っているパスワードを入れないでください。</p>
+    <button id="go">部屋を作る</button>
+  </form>
+  <div id="opening" hidden>
+    <h1 id="soon" style="margin:0"></h1>
+    <p id="step" role="status"></p>
+    <button class="sub" id="cancel" type="button">やめる</button>
+  </div>
+  <div id="open" hidden>
+    <h1 id="title" style="margin:0"></h1>
+    <dl>
+      <dt>ロビー</dt><dd id="lobby"></dd>
+      <dt>合言葉</dt><dd id="word"></dd>
+      <dt>人数</dt><dd id="count"></dd>
+      <dt>試合</dt><dd id="format"></dd>
+      <dt>状態</dt><dd id="mode"></dd>
+    </dl>
+    <div class="box">
+      <div class="pair"><label>人数<select id="size2"><option value="3">3対3</option><option value="4">4対4</option><option value="5">5対5</option><option value="6">6対6</option><option value="7">7対7</option><option value="8">8対8</option><option value="9">9対9</option><option value="10" selected>10対10</option><option value="11">11対11</option></select></label><label>コートの広さ<select id="pitch2"><option value="">人数に合わせる</option><option value="small">小さめ（29×45m）</option><option value="mid">中くらい（45×68m）</option><option value="full">実物大（68×105m）</option></select></label></div>
+      <fieldset class="rules" id="rules2"><legend>ルール</legend>
+      <label class="check"><input type="checkbox" value="1" checked>オフサイド</label>
+      <label class="check"><input type="checkbox" value="2" checked>スローイン<small>オフにすると、横のラインに高いフェンスが立ちます。</small></label>
+      <label class="check"><input type="checkbox" value="4" checked>ゴールキック・コーナーキック<small>オフにすると、ゴール側のラインに高いフェンスが立ちます。</small></label>
+      <label class="check"><input type="checkbox" value="8" checked>ファール<small>アンパイアの近くで倒したりつかんだりすると、フリーキックかPK。くり返しや決定機ではカードも出ます。</small></label>
+    </fieldset>
+      <label class="check"><input type="checkbox" id="hall2" checked>参加者を待ってから始める<small>誰もいないところへ1人目が入ったときの始め方です。</small></label>
+      <label class="check"><input type="checkbox" id="duel2">クラブ対抗戦の部屋にする<small>だれも参加していないときに切り替えられます。</small></label>
+      <button class="sub" id="change" type="button">この設定に変える</button>
+      <p id="next" role="status">試合中に変えると、次の試合から切り替わります。</p>
+    </div>
+    <div class="box" id="folkBox" hidden>
+      <h2>いまいる人</h2>
+      <ul id="folk"></ul>
+      <label class="check" id="lineRow"><input type="checkbox" id="line">追い出すとき、同じ回線からも入れないようにする<small>データを作り直して戻ってくる人のためのものです。同じ家や学校の人も入れなくなります。</small></label>
+    </div>
+    <div class="box" id="outBox" hidden>
+      <h2>追い出した人</h2>
+      <ul id="outs"></ul>
+      <small>部屋を開き直すと、この一覧は空になります。</small>
+    </div>
+    <p>参加する人には、ロビーのURLと合言葉を伝えてください。このPCと黒い画面は、遊び終わるまで開いたままにします。</p>
+    <label class="check"><input type="checkbox" id="auto2">次から、起動したら自動でこの部屋を開く</label>
+    <button class="sub" id="close" type="button">部屋を閉じる</button>
+  </div>
+  <p id="msg" role="status"></p>
+  <p id="ver"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let filled = false, busy = false, shown = false;
+const PITCH = { small: '小さめ', mid: '中くらい', full: '実物大' }, RULE = [[1, 'オフサイド'], [2, 'スローイン'], [4, 'ゴールキック・コーナーキック'], [8, 'ファール']];
+const kind = f => `${f.size}対${f.size}・${PITCH[f.pitch]}・${f.duel ? 'クラブ対抗戦・' : ''}` + (RULE.filter(r => f.rules & r[0]).map(r => r[1]).join('・') || 'ルールなし');
+const ticks = id => [...$(id).querySelectorAll('input')], getRules = id => ticks(id).reduce((n, el) => n + (el.checked ? +el.value : 0), 0), setRules = (id, v) => { for (const el of ticks(id)) el.checked = !!(v & el.value); };
+const call = async (url, o) => {
+  const r = await fetch(url, o ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) } : undefined);
+  return r.json();
+};
+function show(s) {
+  $('make').hidden = s.open || s.opening; $('opening').hidden = !s.opening; $('open').hidden = !s.open; $('public').hidden = !s.tunnel;
+  if (s.opening) { $('soon').textContent = s.name; $('step').textContent = s.step; }
+  if (!s.open && !filled) {
+    filled = true; const o = s.saved; $('auto').checked = !!o.auto; $('duel').checked = !!o.duel; if (o.min) $('min').value = o.min; if (o.size) { $('size').value = o.size; $('pitch').value = o.pitch || ''; } if (Number.isInteger(o.rules)) setRules('rules', o.rules); $('hall').checked = o.name ? o.hall === true || o.hall === undefined : true;
+    $('name').value = o.name || 'YUBi FCの部屋'; $('pass').value = o.name ? o.pass : String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
+  }
+  if (s.open) $('auto2').checked = $('auto').checked = !!s.saved.auto;
+  if (!s.open) shown = false;
+  if (s.open) {
+    if (!shown) { shown = true; $('size2').value = s.saved.size || s.size; $('pitch2').value = s.saved.pitch || ''; setRules('rules2', s.next ? s.next.rules : s.rules); $('hall2').checked = !!s.hall; $('duel2').checked = !!s.duel; }
+    people(s); $('format').textContent = kind(s);
+    $('next').textContent = s.note || (s.next ? `この試合が終わったら ${kind({ ...s.next, duel: s.duel })} に変わります。` : '試合中に変えると、次の試合から切り替わります。');
+    $('title').textContent = s.name; $('word').textContent = s.pass || 'なし（誰でも入れます）';
+    $('count').textContent = `${s.n}人（最大${s.max}人）${s.watch ? `・観戦 ${s.watch}人` : ''}`;
+    $('mode').textContent = s.step || (s.mode === 'wait' ? '参加する人を待っています' : s.mode === 'gather' ? `開始を待っています（準備OK ${s.ready}/${s.n}人）` : `試合中　${s.score.join(' - ')}`);
+    const a = document.createElement('a'); a.href = a.textContent = s.lobby; a.target = '_blank'; a.rel = 'noopener'; if (!$('lobby').firstChild || $('lobby').textContent !== s.lobby) $('lobby').replaceChildren(a);
+  }
+  $('msg').textContent = s.error || '';
+  $('ver').textContent = `部屋 v${s.ver}` + (s.lobbyVer ? `　ロビー v${s.lobbyVer}` : '') + (s.old ? '　部屋のほうが古い版です。部屋を閉じてから黒い画面を開き直すと、更新できます。' : ''); $('ver').className = s.old ? 'old' : '';
+}
+// one line for each person, kept as long as the person is there, so that nothing moves under the mouse without need
+function rows(ul, list, fill, act) {
+  for (const li of [...ul.children]) if (!list.some(o => o.n === +li.dataset.n)) li.remove();
+  for (const o of list) {
+    let li = [...ul.children].find(l => +l.dataset.n === o.n);
+    if (!li) { li = document.createElement('li'); li.dataset.n = o.n; li.append(document.createElement('b'), document.createElement('small'), document.createElement('button')); li.lastChild.type = 'button'; li.lastChild.className = 'sub'; li.lastChild.addEventListener('click', () => act(li.now)); ul.append(li); }
+    li.now = o; const [name, more, button] = fill(o); [name, more, button].forEach((t, i) => { if (li.children[i].textContent !== t) li.children[i].textContent = t; });
+  }
+}
+const called = o => o.name || (o.no ? 'P' + o.no : '名前のない人');
+function people(s) {
+  $('folkBox').hidden = !s.folk.length; $('outBox').hidden = !s.outs.length; $('lineRow').hidden = !s.folk.some(o => o.line);
+  rows($('folk'), s.folk, o => [o.st === 'sit' ? called(o) + '（席を選んでいる人）' : called(o), o.st === 'watch' ? '観戦中' : o.st === 'sit' ? 'まだ参加していません' : (o.team ? '赤' : '黄') + 'チーム・背番号' + o.no + (o.st === 'away' ? '・切断中（戻るのを待っています）' : ''), '追い出す'], o => {
+    const line = $('line').checked && o.line, stays = o.known || line;
+    if (confirm('「' + called(o) + '」' + (o.no && o.name ? '（' + (o.team ? '赤' : '黄') + 'チーム・背番号' + o.no + '）' : '') + 'を部屋から出しますか？\n\n' + (o.st === 'play' || o.st === 'away' ? 'この試合のコインは、その人に入りません。空いた場所はCPUが動かします。\n' : '') + (stays ? '部屋を開き直すまで、もう入れません。' + (line ? '同じ回線の人も入れません。' : '') : 'だれかを確かめられていないため、もう一度入ってくることがあります。'))) send('/kick', { n: o.n, line });
+  });
+  rows($('outs'), s.outs, o => [called(o), o.line ? '同じ回線からも入れません' : '同じデータでは入れません', 'また入れるようにする'], o => send('/pardon', { n: o.n }));
+}
+async function look() {
+  if (busy) return;
+  try { const s = await call('/state'); if (!busy) show(s); } catch (_) { $('msg').textContent = '部屋サーバーが止まっています。黒い画面を開き直してください。'; }
+}
+async function send(url, o) {
+  busy = true; $('change').disabled = $('go').disabled = $('close').disabled = $('cancel').disabled = true; $('msg').textContent = '';
+  try { show(await call(url, o)); } catch (_) { $('msg').textContent = '部屋サーバーが止まっています。黒い画面を開き直してください。'; }
+  busy = false; $('change').disabled = $('go').disabled = $('close').disabled = $('cancel').disabled = false;
+}
+$('make').addEventListener('submit', e => {
+  e.preventDefault();
+  send('/open', { name: $('name').value, pass: $('pass').value, min: +$('min').value, size: +$('size').value, pitch: $('pitch').value, rules: getRules('rules'), hall: $('hall').checked, duel: $('duel').checked, auto: $('auto').checked });
+});
+$('close').addEventListener('click', () => { if (confirm('部屋を閉じますか？ 遊んでいる人は全員抜けます。')) send('/close', {}); });
+$('change').addEventListener('click', () => send('/format', { size: +$('size2').value, pitch: $('pitch2').value, rules: getRules('rules2'), hall: $('hall2').checked, duel: $('duel2').checked }));
+$('cancel').addEventListener('click', () => send('/close', {}));
+$('auto2').addEventListener('change', e => send('/auto', { auto: e.target.checked }));
+look(); setInterval(look, 2000);
+</script>
+</body>
+</html>
