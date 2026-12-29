@@ -41,7 +41,7 @@ async function main() {
   if (!newer(m.ver, mine)) return;
   const note = m.note.replace(/[^\P{C}\n]/gu, '').slice(0, 2000);
   console.log('新しい版があります。 v' + mine + ' → v' + m.ver + '\n\n' + note + '\n');
-  if (m.node > +process.versions.node.split('.')[0] || Object.keys(m.files).sort().join() !== [...FILES].sort().join()) return console.log('この更新は、自動では入れられません。次の場所から新しいものを取り直してください。\n  https://github.com/yubi-fc/nora-server/releases\n');
+  if (m.node > +process.versions.node.split('.')[0] || Object.keys(m.files).sort().join() !== [...FILES].sort().join()) return console.log('この更新は、自動では入れられません。次の場所から新しいものを取り直してください。\n  https://github.com/yubi-fc/nora-server\n');
   if (!['y', 'yes', 'はい'].includes(await ask('更新しますか？（する: y を入力して Enter ／ しない: そのまま Enter） '))) return console.log('更新しませんでした。\n');
   try {
     const got = {}; await Promise.all(FILES.map(async f => { got[f] = await get('v' + m.ver + '/' + f, 30000); if (hash(got[f]) !== m.files[f]) throw new Error(f + ' が壊れています'); }));

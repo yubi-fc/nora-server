@@ -119,11 +119,12 @@ server.on('upgrade', (req, sock) => {
     sendText(s) { if (this.alive && sock.writableLength < 65536) sock.write(frame(1, Buffer.from(s))); },
     sendBytes(b) { if (this.alive && sock.writableLength < 8192) sock.write(frame(2, b)); },
     cut() { this.alive = false; sock.destroy(); },   // its place has passed on to a newer line
-    close() { if (this.alive) { this.alive = false; try { sock.end(frame(8, Buffer.alloc(0))); } catch {} leave(this); } } };
+    close() { if (this.alive) { this.alive = false; try { sock.end(frame(8, Buffer.alloc(0))); } catch {} setTimeout(() => sock.destroy(), 5000).unref(); leave(this); } } };
   let buf = Buffer.alloc(0);
   sock.on('data', d => {
+    if (!c.alive) return;
     buf = Buffer.concat([buf, d]);
-    while (buf.length >= 2) {
+    while (c.alive && buf.length >= 2) {
       const op = buf[0] & 15, fin = buf[0] & 128, masked = buf[1] & 128;
       let len = buf[1] & 127, at = 2;
       if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); at = 4; }
@@ -133,7 +134,7 @@ server.on('upgrade', (req, sock) => {
       buf = buf.subarray(at + 4 + len);
       for (let i = 0; i < len; i++) body[i] ^= mask[i & 3];
       if (op === 8) return c.close();
-      if (op === 9) sock.write(frame(10, body));
+      if (op === 9 && sock.writableLength < 65536) sock.write(frame(10, body));
       if (op === 1) {
         const now = Date.now(); c.mail = Math.min(MAIL, (c.mail ?? MAIL) + (now - (c.seen || now)) / 1000 * MAILS); c.seen = now;
         if (c.mail < 1) continue; c.mail--;   // floods: what is too much is not read
