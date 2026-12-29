@@ -1,13 +1,13 @@
 {
- "ver": "0.10.39",
+ "ver": "0.10.40",
  "node": 22,
- "note": "ロビーの v0.10.39 に版をそろえました。部屋の動きは v0.10.37 と同じです。v0.10.35 以前の方は、安全のための修正も入るので、更新をおすすめします",
+ "note": "運営側の画面の追加に合わせて、版の数字をそろえました。部屋の動きは変わりません。v0.10.36より前の版の人は、安全のための修正も入るので、更新をおすすめします。",
  "files": {
   "server.js": "62873db02b89c5c0a6e35f3c196e50ae1663cb7e809984bbc5476a76b913802c",
-  "shared.js": "45ba41ea3bd489c55613412eb90791409deda890c3371e3cee0893b69cb81891",
+  "shared.js": "b75b7a0199673ff4a007bfb42f129291843259c462a92eab76d56bef4d558662",
   "tunnel.js": "b6147fd86da21b639f74d58dcca3f42cda85cd8d44de5a11a6d3d967d190baee",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "+eipQuEPH460uze8by6IqAdxsoqjPNBd5AEBgpdHCd7ygJAOL/abzFj55dalGxmYBDyMkUItPp5zTrb6cwSAAw=="
+ "sig": "a/ZJ5Z4hPJQ9cBXOaIgVkNSo/4WjUcsMDQ/Cn21RXUcM3kqaj/CMOlDulvY7fN3bTYsjh7+QKOIFGRpc6dl/BA=="
 }
