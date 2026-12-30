@@ -435,7 +435,7 @@
     if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^.*:/, '');
     const [a, b] = ip.split('::'), l = a ? a.split(':') : [], r = b ? b.split(':') : []; return [...l, ...Array(b === undefined ? 0 : Math.max(0, 8 - l.length - r.length)).fill('0'), ...r].slice(0, 4).map(v => v.replace(/^0+(?=.)/, '')).join(':');
   }
-  root.Sim = { lineOf, marks, tidyKeeper, tidyStyles, PATS, USUAL, APART, kitGap, kitPair, dyeOf, isKit, isCrest, cleanText, KIT, VERSION: '0.10.46', verCmp, isVer,   // shown to people; 公開版/publish.js counts the last number up with every release, the middle one with --big
+  root.Sim = { lineOf, marks, tidyKeeper, tidyStyles, PATS, USUAL, APART, kitGap, kitPair, dyeOf, isKit, isCrest, cleanText, KIT, VERSION: '0.10.47', verCmp, isVer,   // shown to people; 公開版/publish.js counts the last number up with every release, the middle one with --big
     PROTO: 8,   // goes up when a page and a server of different ages can no longer play together
     WORDS: 4, WORD: 20,   // messages of one's own: how many one keeps, and their letters
     MOVES: 15,   // how many goal celebrations there are (PARTY in index.html)

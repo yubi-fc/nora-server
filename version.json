@@ -1,13 +1,13 @@
 {
- "ver": "0.10.46",
+ "ver": "0.10.47",
  "node": 22,
- "note": "フレンド機能に対応しました。この部屋にいる人を、そのフレンドが見つけて合流できます。試合後の画面から、いっしょに遊んだ人へフレンド申請もできます。v0.10.36より前から更新する方には、安全のための修正も入ります。",
+ "note": "Cloudflareが混んでいて、部屋が外からつながるまでに時間がかかるとき、90秒であきらめず、最大15分待つようにしました。待っている間は、部屋を作る画面に出ます。v0.10.36より前の版を使っている方は、安全のための修正も入っているので、必ず更新してください。",
  "files": {
-  "server.js": "daf4168c22c0d7a2184e77160cb2252fd95e67ee92eb8c3ae57db302ec4219be",
-  "shared.js": "eb6d5d5cb3a940fea66774a1f43710ff93286a7a2ce2ad927c2aae3cec455c5b",
-  "tunnel.js": "b708b969de1d1a65d0a1dc1e05e442df27760e72b5381f627980f070944ad84d",
+  "server.js": "8231ba4c45b5c2dd7b181b4e67053051901eba239702a691977e17c34b6e6208",
+  "shared.js": "0e2dac3182282bf0a0e260b1f00048b350f96484374478fa552098d6de88f006",
+  "tunnel.js": "9716b59f6fc895ee0ce27b9683bb148c27d70c5693f9c48a6a923ebcc2a1546f",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "XApFLz0pbxLhOdFsVCnausXcSAG0g3gAVy10PAz5Fk1OgOrhLoNChSHx6bxkqL94GYONmCYfy1gYesRAl0ApDQ=="
+ "sig": "FnOgkdLaZZGFlaIyvbK2rplkmTCxyD7BAzXHK6CEEQS4RdSCplsWR/mPRY5/zV+qS+DllqSaj4IJEXVPTUkcCg=="
 }

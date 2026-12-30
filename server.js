@@ -1271,6 +1271,7 @@ if (LOBBY) {
     for (const c of people()) c.send({ t: 'id', v: r.id });   // registered anew: the old tickets are for another room
   };
   const trouble = e => /fetch failed|timeout|aborted/i.test(e.message) ? 'ロビーにつながりません。インターネット接続を確かめてください。' : e.message;
+  const slow = min => { room.step = `Cloudflareが混んでいて、時間がかかっています。このままお待ちください。15分ほどかかることもあります。${min ? `（いま${min}分）` : ''}`; };   // the tunnel is there, but its address is not known outside yet
   const open = async m => {   // answers at once; the rest goes on behind and shows in the state
     if (m.arena === true) m = { ...m, ...YARD };
     const name = plain(m.name), min = [3, 5, 10].includes(m.min) ? m.min : 3, size = isSize(m.size) ? m.size : 10, pitch = isPitch(m.pitch) ? m.pitch : '', rules = isRules(m.rules) ? m.rules : 0;
@@ -1282,7 +1283,7 @@ if (LOBBY) {
     saved = { name, pass: room.pass, min, size, pitch, rules, hall, duel, auto: m.auto === true }; save();
     (async () => {
       try {
-        if (TUNNEL) { room.url = await tunnel.start(PORT, wanted); if (!wanted()) return; room.step = 'ロビーに登録しています…'; }
+        if (TUNNEL) { room.url = await tunnel.start(PORT, wanted, false, slow); if (!wanted()) return; room.step = 'ロビーに登録しています…'; }
         await announce();
         if (!wanted()) { say('/rooms/' + room.id, { key: room.key, gone: true }).catch(() => {}); return; }
         Object.assign(room, { open: true, opening: false, step: '', lost: 0, fails: 0, limits: 0, checked: Date.now() }); wrong = 0; wrongs.clear(); console.log(`部屋「${name}」を開きました`);
@@ -1313,7 +1314,7 @@ if (LOBBY) {
       if (tunnel.running() && await tunnel.alive(room.url)) { room.lost = 0; if (room.step) room.step = ''; }
       else if (++room.lost >= 3 || !tunnel.running()) {
         room.step = '接続が切れたので、つなぎ直しています…'; console.log('外からの接続をつなぎ直しています');
-        const url = await tunnel.start(PORT, wanted, true);
+        const url = await tunnel.start(PORT, wanted, true, slow);
         if (wanted()) { Object.assign(room, { url, lost: 0, fails: 0, limits: 0, step: '', told: '', moved: true, at: 0 }); console.log('つなぎ直しました'); }
       }
     } catch (e) { if (wanted()) { room.lost = 3; failed(e); } }   // no internet: keeps trying
