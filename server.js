@@ -266,7 +266,7 @@ function dyeTeams(fresh) {
     const top = [...n.values()].sort((x, y) => y.n - x.n || x.no - y.no)[0]; if (top) tags[t] = top.tag, on[t] = top.style; return top ? top.kit : 0;   // as many of two clubs: the one that was here first
   });
   const [x, y] = Sim.kitPair(a, b); dyes = [[a, x], [b, y]]; clad = tags; styles = on;
-  const top = [0, 1].map(clubFor), now = top.map(c => c ? c.form : ''); keepers = top.map(c => c ? c.gk : null); if (now.join() !== forms.join()) { forms = now; reshape(); for (const p of body) p.line = spotOf(p)[2]; }
+  const top = [0, 1].map(clubFor), now = top.map(c => c ? c.form : ''); keepers = top.map(c => c ? c.gk : null); if (now.join() !== forms.join()) { forms = now; reshape(); for (const p of body) { p.line = spotOf(p)[2]; if (p.style && !styleOk(p, p.style)) p.style = null; } } else for (const p of body) if (p.style === 'sweep' && keepers[p.team]) p.style = null;
 }
 // ---- Formations: a team stands as the club most of its people belong to wants it, with or without a uniform; changes when the uniforms do ----
 let forms = ['', ''], SHAPE = [], keepers = [null, null];   // keepers: the club's own, in the place of the usual one
@@ -446,7 +446,7 @@ function newMatch() {
   Object.assign(game, { score: [0, 0], clock: MATCH, first: Math.random() < 0.5 ? 0 : 1 });
   for (const c of crew()) Object.assign(c, { again: false, secs: 0, goals: 0, actAt: game.now, idle: 0 });
   for (const p of body) Object.assign(p, { fouls: 0, yellow: 0, out: 0, off: false });
-  giveGifts();
+  const some = body.some(p => p.style); giveGifts(); if (some || body.some(p => p.style)) tellNames();
   stats = body.map(() => Object.fromEntries(FIGURES.map(k => [k, 0]))); heat = body.map(() => new Uint16Array(HEAT[0] * HEAT[1])); held = [0, 0];
   kickoff();
 }
@@ -510,7 +510,7 @@ function tellNames() {
   renamed = false; dyeTeams(); const v = {}, clubs = {}, titles = {}, free = freeSeat() === undefined ? 0 : 1;   // free: is there a place for one who watches
   for (const c of people()) { if (c.name) v[c.i] = c.name; if (c.club) clubs[c.i] = c.club.name; if (c.title) titles[c.i] = c.title; }
   const tops = [0, 1].map(clubFor), caps = people().filter(c => c.club && c.club.boss && tops[teamOf(c.i)].tag === c.club.tag).map(c => c.i);   // the captain of the club a team plays as wears the band
-  for (const c of [...people(), ...watchers()]) c.send({ t: 'names', v, free, clubs, titles, caps, kits: dyes, styles, pow: powers(), forms, gks: keepersTold(), crests: tops.map(c => c ? c.crest : 0) });
+  for (const c of [...people(), ...watchers()]) c.send({ t: 'names', v, free, clubs, titles, caps, kits: dyes, styles, pow: powers(), forms, gks: keepersTold(), crests: tops.map(c => c ? c.crest : 0), acts: stylesTold() });
   if (game.mode === 'gather') return tellHall();
   for (const c of socks) if (c.choosing || c.browse && c.watch) c.send(chartFor(c));
 }
@@ -701,6 +701,39 @@ function giveGifts() {
     const all = []; for (const kind in GIFTS) if (!kind || Sim.seatIs(fmt.size, p.role, kind, forms[p.team])) for (const k of GIFTS[kind].split(' ')) if (kind !== 'DF' || !PLACE[k] || Sim.seatIs(fmt.size, p.role, PLACE[k], forms[p.team])) all.push(k, ...(Sim.KIT.starsOf(k) < 3 ? [k] : []), ...(Sim.KIT.starsOf(k) < 2 ? [k] : []));   // the rare ones are rare here too
     p.gift = all[Math.floor(Math.random() * all.length)];
   }
+  giveStyles();
+}
+// Play styles (Sim.CPUSTYLES): where a CPU stands, when it runs and whom it plays to; never how fast or how hard. Apart from the skill above: a CPU can have both. A person who takes the place does not have it, and when they go it is there again
+const STYLED = process.env.STYLED !== undefined ? +process.env.STYLED : process.env.SIMTEST ? 0 : 0.15, ONLY = process.env.CPUSTYLES ? process.env.CPUSTYLES.split(',') : null;   // how many have one; ONLY: these and no others
+const FORWARD = ['inv', 'wingback', 'libero'], styled = (p, k) => p.style === k && !seat[p.i];   // FORWARD: defenders who leave their place, one in a team
+const styleOk = (p, k) => Sim.styleFits(k, fmt.size, p.role, forms[p.team]) && !(k === 'sweep' && keepers[p.team]);   // a club's own keeper plays as the club made him
+function giveStyles() {
+  for (const p of body) Object.assign(p, { style: null, dash: 0, lateAt: 0, lateFree: 0, heldUp: -9 }); if (arena) return;
+  for (const p of [...body].sort(() => Math.random() - 0.5)) {
+    if (Math.random() >= STYLED) continue; const had = body.filter(q => q.team === p.team && q.style).map(q => q.style), out = had.some(k => FORWARD.includes(k));
+    const all = Object.keys(Sim.CPUSTYLES).filter(k => (!ONLY || ONLY.includes(k)) && !had.includes(k) && !(out && FORWARD.includes(k)) && styleOk(p, k)); if (all.length) p.style = all[Math.floor(Math.random() * all.length)];
+  }
+}
+const stylesTold = () => Object.fromEntries(body.filter(p => p.style && !seat[p.i]).map(p => [p.i, p.style]));
+// where the style wants him, across and up the pitch; depth: how far up the ball is
+function styleSpot(p, mine, depth, across, x, d) {
+  const side = x < 0 ? -1 : 1, spot = spotOf(p)[0] < 0 ? -1 : 1;
+  switch (p.style) {
+    case 'brk': return [x, mine ? d : d + 0.05];
+    case 'target': return [x * 0.4, mine ? d : d + 0.05];
+    case 'false9': return mine ? [x * 0.3, clamp(Math.min(d - 0.15, depth + 0.04), 0.3, 0.7)] : [x, d];
+    case 'winger': return mine ? [spot * 0.93, d] : [x, d];
+    case 'inv': return mine && depth > 0.3 && body.filter(q => q.team === p.team && q !== p && q.line === 1 && !(q.out > 0)).length > 1 ? [spot * 0.14, clamp(depth - 0.06, 0.32, 0.55)] : [x, d];
+    case 'wingback': return mine && depth > 0.42 ? [spot * 0.88, clamp(depth + 0.04, 0.35, 0.7)] : [x, d];
+    case 'sweeper': return [clamp(x * 0.3 + across * 0.25, -0.6, 0.6), Math.max(0.07, d - (mine ? 0.1 : 0.08))];
+    case 'box': return [x, mine ? clamp(depth + 0.12, 0.25, 0.88) : clamp(depth - 0.1, 0.1, 0.5)];
+    case 'regi': return mine ? [side * Math.abs(x) * 0.5, Math.min(d, clamp(depth - 0.06, 0.24, 0.5))] : [x, d];
+  }
+  return [x, d];
+}
+function aceOf(team) {   // the midfielder or forward of a team who has had most to do with its goals; a person before a CPU; before there are any, its centre forward
+  const all = body.filter(q => q.team === team && q.line > 1 && !(q.out > 0)), n = q => stats[q.i] ? stats[q.i].g + stats[q.i].a : 0, top = Math.max(0, ...all.map(n)), of = top ? all.filter(q => n(q) === top) : all.filter(q => q.line === 3);
+  return (of.length ? of : all).sort((a, b) => (top ? (seat[b.i] ? 1 : 0) - (seat[a.i] ? 1 : 0) : 0) || Math.abs(spotOf(a)[0]) - Math.abs(spotOf(b)[0]))[0];
 }
 const gifted = (p, k) => p.gift === k && !seat[p.i], faster = (p, s) => { if (!(p.boostT > s)) { p.boostT = s; p.boostK = 1; } };
 function perk(p, k, v, more) { if (seat[p.i]) seat[p.i].send({ t: 'perk', ep: game.ep, k, v: cent(v) / 100, ...more }); }
@@ -858,20 +891,25 @@ function think() {
       // without the ball the last line stays up: some way behind the ball, not in front of its own goal
       if (!mine) { const high = clamp(0.05 + depth * 0.38, 0.1, 0.42); d = back ? Math.max(d, high + clamp(base - 0.2, -0.06, 0.06) * 0.5) : d; }
       x = clamp(x * (mine ? 1 : 0.75) + across * 0.3, -0.93, 0.93);
+      const st = !seat[p.i] && !set && !game.ko && p.i !== who && p.i !== cover ? p.style : null; if (st) { [x, d] = styleSpot(p, mine, depth, across, x, d); if (st === 'shadow' && !(mine && depth > 0.66)) p.lateAt = 0; }
       let sx = FW / 2 + x * FW / 2, sy = FH * (1 - d);
+      if (st === 'ace' && !mine) { const q = aceOf(1 - team); if (q) { const a = turn({ x: q.x, y: q.y }, team), l = Math.hypot(FW / 2 - a.x, FH - a.y) || 1; sx = a.x + (FW / 2 - a.x) / l * 45; sy = a.y + (FH - a.y) / l * 45; } }
       if (p.i === cover) { const l = Math.hypot(FW / 2 - v.x, FH - v.y) || 1; sx = v.x + (FW / 2 - v.x) / l * 130; sy = v.y + (FH - v.y) / l * 130; }
       if (set && (set.kind === CORNER || set.kind === FREE && depth > 0.8 || set.kind === FREE && depth < 0.2)) {   // into the area, both teams
         if (mine && p.line > 1 || !mine) { sx = FW / 2 + x * GW * (mine ? 1.1 : 0.9); const deep = set.kind === CORNER ? DOT * (mine ? 0.55 + 0.35 * (p.role % 3) : 0.4 + 0.3 * (p.role % 3)) : BOX[1] * 0.7; if (mine === depth > 0.5) sy = mine ? deep : FH - deep; }
       } else if (set && set.kind === PENALTY) { const deep = BOX[1] + 30 + 35 * (p.role % 3); sx = FW / 2 + x * BOX[0]; sy = mine ? deep : FH - deep; }
       if (mine && !set && own >= 0 && own !== p.i && p.i !== who && !seat[p.i] && p.line > 1) {
         // now and then one runs in behind: he starts level with the last man, so that a pass played in time finds him onside
-        if (!(p.nextRun > 0)) p.nextRun = game.now + rand(0.5, RUNS[1]);
-        if (game.now > p.nextRun && depth > 0.35 && up(team, p.y) > line - 10 && up(team, p.y) < line + (p.line === 3 ? 230 : 330)) { p.dash = game.now + rand(1.1, 1.6); p.nextRun = p.dash + rand(...RUNS) * (p.line === 3 ? 1 : 2.2); }
+        const every = st === 'brk' ? [1, 2.2] : RUNS, stays = st === 'target' || st === 'false9' || st === 'regi' || st === 'diag' && Math.abs(p.x - FW / 2) < FW * 0.17, room = st !== 'winger' && body.some(q => q.team === team && q !== p && !(q.out > 0) && styled(q, 'false9')), slow = (p.line === 3 ? 1 : 2.2) * (room ? 0.55 : 1);   // room: a false nine has left the middle free, so the others go there, and more often
+        if (!(p.nextRun > 0)) p.nextRun = game.now + rand(0.5, every[1]);
+        if (st === 'brk') { p.nextRun = Math.min(p.nextRun, Math.max(game.now, p.dash || 0) + every[1]); if (depth > 0.35) sy = Math.max(60, line + 14); }
+        if (st === 'shadow' && depth > 0.66 && game.now > (p.lateFree || 0)) { if (!p.lateAt) p.lateAt = game.now + rand(0.5, 1.2); else if (game.now > p.lateAt) { p.dash = game.now + 2.2; p.lateAt = 0; p.lateFree = game.now + 4; } }
+        if (!stays && game.now > p.nextRun && depth > 0.35 && up(team, p.y) > line - 10 && up(team, p.y) < line + (p.line === 3 ? 230 : 330)) { p.dash = game.now + rand(1.1, 1.6); p.nextRun = p.dash + rand(...every) * slow; }
         if (!(p.dash > game.now) && game.now > (p.lookAt || 0)) {   // otherwise he steps to where the ball can reach him
           p.lookAt = game.now + rand(0.5, 0.9); let top = -1; const was = p.shift || 0;
           for (const s of [0, -0.07 * FW, 0.07 * FW]) { const w = turn({ x: clamp(sx + s, 30, FW - 30), y: sy }, team), o = Math.min(150, lane(team, w.x, w.y)) + (s === was ? 18 : 0) + (s ? 0 : 8); if (o > top) { top = o; p.shift = s; } }
         }
-        if (p.dash > game.now) { const me = turn({ x: p.x, y: p.y }, team); sx = me.x + (FW / 2 - me.x) * 0.25; sy = Math.max(60, me.y - 300); } else sx = clamp(sx + (p.shift || 0), 25, FW - 25);
+        if (p.dash > game.now) { const me = turn({ x: p.x, y: p.y }, team); sx = me.x + (FW / 2 - me.x) * (st === 'diag' ? 0.6 : st === 'winger' ? 0 : room ? 0.5 : 0.25); sy = Math.max(60, me.y - 300); if (st === 'shadow' && depth > 0.66) { sx = FW / 2 + x * GW; sy = Math.max(DOT * 0.6, me.y - 300); } } else sx = clamp(sx + (p.shift || 0), 25, FW - 25);
       } else p.dash = 0;
       const by = near.indexOf(p); if (by >= 0) { sx = v.x + (v.x < FW / 2 ? 1 : -1) * [150, 260, 210][by]; sy = v.y + [-90, 40, 190][by]; }   // offer themselves for the throw
       if (fmt.rules & 1 && mine && !(p.dash > game.now) && !(set && set.kind === CORNER)) sy = Math.max(sy, line + 14);   // level with the last but one opponent
@@ -893,15 +931,15 @@ function lane(team, x, y) {
 const calling = p => game.call && game.call.till > game.now && game.call.i !== p.i && teamOf(game.call.i) === p.team ? game.call.i : -1;   // the team-mate who shouts for the ball
 function findPass(p, far) {
   const call = calling(p);
-  const g = goalOf(p.team); let best = null, top = far ? -99 : 0.35;
+  const g = goalOf(p.team), deep = styled(p, 'regi'); let best = null, top = far ? -99 : 0.35;   // deep: looks for the far side and for the runners
   for (const q of body) {
     if (q.team !== p.team || q === p || lying(q) || (q.role === 0 && !far) || fmt.rules & 1 && !game.exempt && isOff(q)) continue;
     const d0 = gap(ball, q), runs = q.dash > game.now && q.vy * (q.team ? 1 : -1) > 90, ahead0 = runs ? clamp(d0 / 520, 0.6, 1.2) : 0.5;   // into the way of a runner
     const x = clamp(q.x + q.vx * ahead0, 20, FW - 20), y = clamp(q.y + q.vy * ahead0, runs ? 70 : 20, FH - (runs ? 70 : 20)), d = Math.hypot(x - ball.x, y - ball.y);
-    if (d0 < 130 || d > (far ? 1500 : 850)) continue;
+    if (d0 < 130 || d > (far ? 1500 : deep ? 1250 : 850)) continue;
     let free = 400; for (const e of body) if (e.team !== p.team) free = Math.min(free, gap(e, q));
     const open = lane(p.team, x, y), ahead = (Math.hypot(g.x - ball.x, g.y - ball.y) - Math.hypot(g.x - x, g.y - y)) / 600;
-    const s = clamp(open / 110, 0, 1) + clamp(free / 220, 0, 1) * 0.7 + clamp(ahead, -1, 1) * 0.9 - d / 2200 + (seat[q.i] ? 0.35 : 0) + (q.i === call ? 0.9 : 0) + (runs ? 0.9 : 0) - 0.9 + rand(-0.12, 0.12);
+    const s = clamp(open / 110, 0, 1) + clamp(free / 220, 0, 1) * 0.7 + clamp(ahead, -1, 1) * 0.9 - d / 2200 + (seat[q.i] ? 0.35 : 0) + (q.i === call ? 0.9 : 0) + (runs ? 0.9 : 0) - 0.9 + (deep && open > 80 ? d / 3200 + Math.abs(x - ball.x) / FW * 0.5 + (runs ? 0.3 : 0) : 0) + rand(-0.12, 0.12);
     if (s > top) { top = s; best = { x, y, d, open }; }
   }
   return best;
@@ -924,12 +962,21 @@ function playBall(p) {   // a CPU at the ball decides
     if (gifted(p, 'knuckle') && d > 260) Object.assign(ball, { knuckle: 1, sway: 0, swayT: 0.08, vz: Math.max(ball.vz, 120) });
     return;
   }
+  if (styled(p, 'winger') && Math.abs(ball.x - FW / 2) > FW * 0.25 && up(p.team, ball.y) < FH * 0.3) {   // from the line into the middle
+    const at = body.filter(q => q.team === p.team && q !== p && q.role && !lying(q) && up(p.team, q.y) < FH * 0.22 && Math.abs(q.x - FW / 2) < BOX[0] && !(fmt.rules & 1 && isOff(q))), q = at[Math.floor(Math.random() * at.length)];
+    if (q) { const x = q.x + q.vx * 0.5, y = clamp(q.y + q.vy * 0.5, 50, FH - 50), l = Math.hypot(x - ball.x, y - ball.y), T = clamp(l / 620, 0.7, 1.5); return strike(p, Math.atan2(y - ball.y, x - ball.x) + wildly(p), l / T * 1.05, Sim.G * T / 2 - 40 / T, 0.9); }
+  }
+  if (styled(p, 'target')) {   // lays it off to somebody who faces the goal
+    let to = null, top = 60; for (const q of body) { const l = gap(q, ball); if (q.team !== p.team || q === p || !q.role || lying(q) || l < 80 || l > 420 || up(p.team, q.y) < up(p.team, ball.y) - 30 || fmt.rules & 1 && isOff(q)) continue; const x = q.x + q.vx * 0.35, y = q.y + q.vy * 0.35; let free = 220; for (const e of body) if (e.team !== p.team) free = Math.min(free, gap(e, q)); const open = lane(p.team, x, y), v = Math.min(open * 1.5, free) + (seat[q.i] ? 40 : 0) - l * 0.1; if (open > 40 && v > top) { top = v; to = { x, y, d: Math.hypot(x - ball.x, y - ball.y), open: 99 }; } }
+    if (to) { p.laid = (p.laid || 0) + 1; return sendPass(p, to, 0.6); }
+  }
   // nobody but the keeper in front of him: straight at the goal, no more passes
   const free = up(p.team, ball.y) < FH * 0.55 && !body.some(q => q.team !== p.team && q.role > 0 && !lying(q) && up(p.team, q.y) < up(p.team, ball.y) - 10 && Math.abs(q.x - (ball.x + (g.x - ball.x) * 0.4)) < 330);
   if (free && (fd > 45 || Math.random() < 0.6)) return strike(p, toGoal + rand(-0.06, 0.06), fd < 90 ? 320 : 370, 0, 0.3);
   const danger = d > FH * 0.72 && fd < 90;
   const goes = body.some(q => q.team === p.team && q !== p && q.dash > game.now && gap(q, ball) < 850);   // somebody is on his way: look up
-  if (fd < 120 || calling(p) >= 0 || goes && Math.random() < 0.7 || Math.random() < 0.22) { const to = findPass(p, false); if (to) return sendPass(p, to, 0.6); }
+  const carries = styled(p, 'libero') && calling(p) < 0 && fd > 110 && up(p.team, ball.y) > FH * 0.45, gives = styled(p, 'regi') && fd < 220 || styled(p, 'libero') && !carries;   // the one brings it to the middle himself, the other lets it go at once
+  if (!carries && (gives || fd < 120 || calling(p) >= 0 || goes && Math.random() < 0.7 || Math.random() < 0.22)) { const to = findPass(p, false); if (to) return sendPass(p, to, 0.6); }
   if (danger) { const to = findPass(p, true); if (to) return sendPass(p, { ...to, open: 0 }, 0.7); return strike(p, toGoal + rand(-0.4, 0.4), 620, 330, 0.7); }
   // carry it on, round whoever is in the way
   let a = toGoal; if (foe && fd < 150) { const off = angDiff(Math.atan2(foe.y - ball.y, foe.x - ball.x), a); if (Math.abs(off) < 1) a -= (off >= 0 ? 1 : -1) * (1 - Math.abs(off)) * 1.1; }
@@ -975,7 +1022,12 @@ function cpu(p, dt) {
   const home = gifted(p, 'last') && up(1 - p.team, p.y) < FH * 0.3, leg = own === null && game.last >= 0 && teamOf(game.last) !== p.team && (gifted(p, 'cut') || home) ? 48 : 33;   // the leg goes out for a pass of theirs
   if (d < leg && ball.z < 26 && game.hold < 0) {
     p.near += dt;
-    if (p.cool <= 0 && p.near > (theirs ? (own.keep > game.now ? 0.9 : 0.42) * (gifted(p, 'hunter') || home ? 0.7 : 1) : 0.04)) return playBall(p);
+    if (p.cool <= 0 && p.near > (theirs ? (own.keep > game.now ? 0.9 : 0.42) * (gifted(p, 'hunter') || home ? 0.7 : 1) : 0.04)) {
+      if (styled(p, 'target') && !theirs && game.now - (p.heldUp ?? -9) > 3 && body.some(q => q.team !== p.team && !lying(q) && gap(q, p) < 95)) {   // back to the man behind him: holds it until the others have come up
+        p.heldUp = game.now; Object.assign(ball, { vx: p.vx * 0.4, vy: p.vy * 0.4, vz: 0, spin: 0, back: 0, knuckle: 0 }); touched(p, 0.45); p.keep = game.now + 0.7; p.cool = 0.5; return;
+      }
+      p.keep = 0; return playBall(p);
+    }
   } else p.near = 0;
   if (theirs && chasing && p.slideCd <= 0 && d > 40 && d < 90 && ball.z < 18 && own.safe <= 0 && Math.random() < dt * 0.9 && !(umpire() && clearChance(own, p))) {
     p.slideCd = rand(7, 14) * (p.yellow ? 2.5 : 1); const a = Math.atan2(ball.y + ball.vy * 0.2 - p.y, ball.x + ball.vx * 0.2 - p.x);
@@ -1010,7 +1062,12 @@ function keeper(p, dt) {
   }
   let first = true; for (const q of body) if (q !== p && gap(q, ball) < d - 25) first = false;
   const rush = fig(p, 'rush'); if (inBox && first && ball.z < 80 && d < 230) { const m = meet(p, 230 + 40 * rush); return run(p, m.x, m.y, 235 + 40 * rush, dt); }   // comes out for a loose ball
-  const dx = v.x - FW / 2, dy = v.y - FH, l = Math.hypot(dx, dy) || 1, own = game.owner >= 0 && body[game.owner].team !== p.team, out = clamp(l * (own && l < 480 && trait(p, 'wall') ? 0.18 : 0.13), 28, 170);
+  const bold = styled(p, 'sweep'), field = clamp(FH * 0.115, 170, 360);   // he stands higher, and comes out of the area for a ball nobody else gets to: there he has only his feet
+  if (bold && !inBox && ball.z < 26 && d < 33 && p.cool <= 0) { const to = findPass(p, true); return to ? sendPass(p, { ...to, open: 0 }, 0.7) : strike(p, Math.atan2(goalOf(p.team).y - p.y, FW / 2 - p.x), 620, 330, 0.7); }
+  if (bold && !shot && ball.z < 80 && v.y > FH - field * 2.4 && !(game.owner >= 0 && body[game.owner] !== p)) {
+    const m = meet(p, 235), t = Math.hypot(m.x - p.x, m.y - p.y) / 235; if (t < 1.8 && !body.some(q => q !== p && !lying(q) && Math.hypot(m.x - q.x, m.y - q.y) / 235 < t + (q.team === p.team ? -0.1 : 0.15))) return run(p, m.x, m.y, 235, dt);
+  }
+  const dx = v.x - FW / 2, dy = v.y - FH, l = Math.hypot(dx, dy) || 1, own = game.owner >= 0 && body[game.owner].team !== p.team, out = clamp(l * (own && l < 480 && trait(p, 'wall') ? 0.18 : bold ? 0.17 : 0.13), 28, bold ? field : 170);
   go(FW / 2 + dx / l * out, Math.min(FH - 22, FH + dy / l * out), 200);
 }
 // the keeper's hands: hold a slow ball, push a hard one away
@@ -1297,4 +1354,4 @@ if (LOBBY) {
   if (process.send) { process.on('message', m => { if (m === 'stop') leave(); }); process.on('disconnect', leave); }
 }
 
-if (process.env.SIMTEST) module.exports = { aim, slots, withBall, lookFor, called, hands, keepers: v => v ? keepers = v : keepers, touched, through, keeper, coached, cheerUp, noteTouch, tellGiant, seen, run, ref, clearChance, figures: () => [stats, heat, held], step, game, body, ball, newMatch, seat, snapshot, setFormat, fmt, whistle, foulBy, sides: () => sides, forms: () => forms, spotOf, place };
+if (process.env.SIMTEST) module.exports = { giveGifts, styled, aceOf, playBall, findPass, think, aim, slots, withBall, lookFor, called, hands, keepers: v => v ? keepers = v : keepers, touched, through, keeper, coached, cheerUp, noteTouch, tellGiant, seen, run, ref, clearChance, figures: () => [stats, heat, held], step, game, body, ball, newMatch, seat, snapshot, setFormat, fmt, whistle, foulBy, sides: () => sides, forms: () => forms, spotOf, place };

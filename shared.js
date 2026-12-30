@@ -355,6 +355,32 @@
     ...[['サッカーボール', 0], ['一番星', 0], ['稲光', 0], ['山', 0], ['大波', 0], ['もみの木', 0], ['鍵', 0], ['城', 0], ['黒ネコ', 1], ['クジラ', 1], ['ミツバチ', 1], ['いかり', 1], ['おにぎり', 1], ['サボテン', 1], ['ワシ', 1],
       ['オオカミ', 2], ['闘牛', 2], ['サメ', 2], ['二本の剣', 2], ['夜の星', 2], ['竜', 3], ['不死鳥', 3], ['王者の親指', 3], ['惑星', 3]].map(([name, rank]) => ({ name, rank }))];
   const isCrest = k => Number.isInteger(k) && k > 0 && k < KIT.CRESTS.length;
+  // ---- Play styles: how a CPU moves. For CPUs only: no draw, no crystal and no code knows of them. at: which places (postIs; WF: a forward out wide; F9: a central one who is not alone in front, or nobody would run where he makes room), from: the smallest teams. DUEL: for one against the CPU ----
+  const CPUSTYLES = {
+    brk: { name: 'ラインブレイカー', at: 'FW', from: 3, text: '最終ラインぎりぎりから、何度も裏へ走る。守りに戻るのは遅い。' },
+    diag: { name: 'ダイアゴナルラン', at: 'WF', from: 10, text: '外から中へ斜めに走りこむ。走ったあとは外が空く。' },
+    target: { name: 'ターゲットマン', at: 'CF', from: 3, text: '相手を背負って球を収め、味方に落とす。裏へは走らない。' },
+    ace: { name: 'エースキラー', at: 'DM', from: 5, text: 'いちばん点に絡んでいる相手につく。持ち場が空きやすい。' },
+    inv: { name: '偽サイドバック', at: 'SB', from: 8, text: '攻めのとき、中盤の真ん中へ入る。奪われると外が空く。' },
+    shadow: { name: 'シャドーストライカー', at: 'MF', from: 7, text: '攻めの終わりに、2列目からゴール前へ飛び出す。' },
+    regi: { name: 'レジスタ', at: 'MF', from: 7, text: '低い位置で受け、長いパスを散らす。寄せられると弱い。' },
+    sweep: { name: 'スイーパーキーパー', at: 'GK', from: 3, text: '高い位置から、裏の球を先に取りに出る。頭を越すシュートに弱い。' },
+    false9: { name: '偽9番', at: 'F9', from: 7, text: '中盤まで下がって受け、空いた前へ味方を走らせる。' },
+    winger: { name: 'ワイドウインガー', at: 'WF', from: 10, text: 'ライン際に張りつき、クロスを上げる。' },
+    wingback: { name: '攻撃的サイドバック', at: 'SB', from: 8, text: '攻めのとき、外を前へ出ていく。裏が空く。' },
+    libero: { name: 'リベロ', at: 'CB', from: 8, text: '前が空くと、自分で中盤まで運ぶ。奪われると守りが薄い。' },
+    sweeper: { name: 'スイーパー', at: 'CB', from: 8, text: '1人だけ後ろに残り、抜けた球を拾う。' },
+    box: { name: 'ボックス・トゥ・ボックス', at: 'MF', from: 7, text: '守りでも攻めでも、ゴール前まで走る。真ん中が空くときがある。' },
+    snipe: { name: '一発狙い', at: 'DUEL', text: '引いて待ち、奪ったら遠くから打つ。' },
+    burst: { name: 'スタートダッシュ', at: 'DUEL', text: '初めに激しく追い、あとで足が落ちる。' },
+    trick: { name: '仕掛け屋', at: 'DUEL', text: '左右に切り返して抜きにくる。' }
+  };
+  function styleFits(k, size, role, form) {   // may a CPU in this place have it
+    const o = CPUSTYLES[k]; if (!o || o.at === 'DUEL' || size < o.from || !SHAPES[size]) return false; if (!role) return o.at === 'GK';
+    const all = shapeOf(size, form).spots, s = all[role]; if (!s) return false; const line = s[2], wide = Math.abs(s[0]) > .45;
+    switch (o.at) { case 'FW': return line === 3; case 'WF': return line === 3 && wide; case 'CF': return line === 3 && !wide; case 'F9': return line === 3 && !wide && all.filter(o => o[2] === 3).length > 1; case 'MF': return line === 2; case 'DM': return line < 3;
+      case 'SB': case 'CB': return all.filter(o => o[2] === 1).length > 2 && seatIs(size, role, o.at, form); } return false;
+  }
   // which club skills somebody has for which uniform: { kit: [skills] }
   const tidyStyles = o => { const v = {}; if (o && typeof o === 'object') for (const k in o) if (isKit(+k) && Array.isArray(o[k])) { const a = [...new Set(o[k].filter(s => typeof s === 'string' && Object.hasOwn(KIT.STYLES, s)))]; if (a.length) v[+k] = a; } return v; };
   KIT.stylePow = mates => mates > 0 ? Math.min(1, 0.25 + 0.25 * mates) : 0;   // clubmates in the team: one half, two three quarters, three all of it
@@ -407,11 +433,11 @@
     if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^.*:/, '');
     const [a, b] = ip.split('::'), l = a ? a.split(':') : [], r = b ? b.split(':') : []; return [...l, ...Array(b === undefined ? 0 : Math.max(0, 8 - l.length - r.length)).fill('0'), ...r].slice(0, 4).map(v => v.replace(/^0+(?=.)/, '')).join(':');
   }
-  root.Sim = { lineOf, marks, tidyKeeper, tidyStyles, PATS, USUAL, APART, kitGap, kitPair, dyeOf, isKit, isCrest, cleanText, KIT, VERSION: '0.10.43', verCmp, isVer,   // shown to people; 公開版/publish.js counts the last number up with every release, the middle one with --big
+  root.Sim = { lineOf, marks, tidyKeeper, tidyStyles, PATS, USUAL, APART, kitGap, kitPair, dyeOf, isKit, isCrest, cleanText, KIT, VERSION: '0.10.44', verCmp, isVer,   // shown to people; 公開版/publish.js counts the last number up with every release, the middle one with --big
     PROTO: 8,   // goes up when a page and a server of different ages can no longer play together
     WORDS: 4, WORD: 20,   // messages of one's own: how many one keeps, and their letters
     MOVES: 15,   // how many goal celebrations there are (PARTY in index.html)
     RULES, ALLRULES, FENCE, sight, glance, setRules, rulesText, hem, THROWX, KOFF, get rules() { return rules; },
-    get FW() { return FW; }, get FH() { return FH; }, get GW() { return GW; }, get one() { return one; }, get LEN() { return one ? FH * 2 : FH; }, pitch: 'full', setPitch, PITCHES, pitchFor, SHAPES, FORMS, isForm, shapeOf, formText, POSTS, postIs, seatName, seatIs, PR, BR, BAR, G, REACH, LOOKTOP, bodyOf, bodyCode, traits, giveWay, clamp, newBall, stepBall, bodyHit, tend };
+    get FW() { return FW; }, get FH() { return FH; }, get GW() { return GW; }, get one() { return one; }, get LEN() { return one ? FH * 2 : FH; }, pitch: 'full', setPitch, PITCHES, pitchFor, SHAPES, FORMS, isForm, shapeOf, formText, POSTS, postIs, seatName, seatIs, CPUSTYLES, styleFits, PR, BR, BAR, G, REACH, LOOKTOP, bodyOf, bodyCode, traits, giveWay, clamp, newBall, stepBall, bodyHit, tend };
   if (typeof module !== 'undefined') module.exports = root.Sim;
 })(globalThis);

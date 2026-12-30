@@ -1,13 +1,13 @@
 {
- "ver": "0.10.43",
+ "ver": "0.10.44",
  "node": 22,
- "note": "ロビー（ゲーム本体）の v0.10.43 に合わせました。部屋のソフトの動きは変わりません。v0.10.36 より前のものを使っている場合は、安全のための修正が入っているので更新してください。",
+ "note": "CPUに、動き方が変わる「プレースタイル」が付くようになりました（敵の名前は試合の初めに出ます）。v0.10.36より前から更新する方には、安全のための修正も入ります。",
  "files": {
-  "server.js": "658aaff2fab017b4a68e0f3cead2153a5da3b3827f5a2e77511d6e822ad9d74d",
-  "shared.js": "a08e0fcfd2c3ec773448785ccb237f95f8966b2251b7c30aaebd4f22d0050455",
+  "server.js": "048f873af1966719a80f90c92dc2bc659c1e731bad1193d8f47a08adf3c66afd",
+  "shared.js": "7743f30f59c1d918871e9a3d1053ad125ed847d733b0ccfa9f0af7b86aff0a57",
   "tunnel.js": "b708b969de1d1a65d0a1dc1e05e442df27760e72b5381f627980f070944ad84d",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "1j0rtMnNrrjj+Yw8kAxaUM63vutFMeOG2wZuKqEcEuB7u2Wadc5iQY7CeVs7rhc3XX6f2FaD4waeAhnaYPbMAA=="
+ "sig": "YEtua3ZYxySSVc7RzwYnnR23yjENjlm6DvM8DCVWOREv8SxE2enNTsRsi0JweUZxX83sjIDLYrEFWmuJ7ItoCA=="
 }
