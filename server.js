@@ -13,11 +13,11 @@ const { PR, BR, REACH, clamp } = Sim; let { FW, FH, GW } = Sim, { BOX, SIX, SPOT
 const tunnel = process.env.TUNNELS === 'parent' && process.send ? lent(require('./tunnel.js')) : require('./tunnel.js');
 // An official room: the tunnel belongs to official.js, so that a new version of this program goes on under the same address. The same doors as in tunnel.js
 function lent({ ready, alive }) {
-  let n = 0, url = '', pid = 0; const asked = new Map();
+  let n = 0, url = '', pid = 0, every = 0; const asked = new Map();
   process.on('message', m => { if (!m || !m.line) return; if (m.line === 'down') { url = ''; pid = 0; return; } const f = asked.get(m.n); asked.delete(m.n); if (f) f(m); });
   process.on('disconnect', () => { try { if (pid) process.kill(pid); } catch {} });   // official.js is gone without a word: nobody else would clear it away
-  const start = (port, wanted, anew) => new Promise((done, no) => { asked.set(++n, a => { if (!a.url) return no(new Error(a.error)); url = a.url; pid = a.pid; done(wanted() ? url : ''); }); process.send({ ask: n, anew: !!anew }); });   // anew: the one there is does not answer
-  return { ready, alive, start, stop() { url = ''; }, running: () => !!url };
+  const start = (port, wanted, anew) => new Promise((done, no) => { asked.set(++n, a => { if (!a.url) return no(new Error(a.error)); url = a.url; pid = a.pid; every = a.every || 0; done(wanted() ? url : ''); }); process.send({ ask: n, anew: !!anew }); });   // anew: the one there is does not answer
+  return { ready, alive, start, stop() { url = ''; }, running: () => !!url, every: () => every };   // every: how often to look from outside, when official.js itself watches the tunnel
 }
 let config = {}; try { config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')); } catch {}   // comes with the package: { lobby }
 const LOBBY = (process.env.LOBBY ?? config.lobby ?? '').replace(/\/+$/, '');   // with a lobby, people come in only while a room is open
@@ -1191,7 +1191,7 @@ server.listen(PORT, HOST, () => {
 if (LOBBY) {
   const say = tell;
   const facts = () => ({ n: crew().length, mode: game.mode === 'wait' || game.mode === 'gather' || !crew().length ? 'wait' : 'play', max: arena ? ROOMFOR : fmt.size * 2 - 2, size: fmt.size, pitch: fmt.pitch, rules: fmt.rules, duel, arena, ver: Sim.VERSION, v: Sim.PROTO });
-  const addr = () => room.url ? room.url.replace('https:', 'wss:') + '/ws' : `ws://${HOST === '0.0.0.0' ? (lanUrls()[0] || 'http://127.0.0.1:' + PORT).slice(7) : HOST + ':' + PORT}/ws`;
+  const addr = () => room.url ? room.url.replace(/^http/, 'ws') + '/ws' : `ws://${HOST === '0.0.0.0' ? (lanUrls()[0] || 'http://127.0.0.1:' + PORT).slice(7) : HOST + ':' + PORT}/ws`;
   const SAVE = process.env.SAVE || path.join(__dirname, 'room.json');   // what the room was like last time; stays on this PC
   let saved = {}; try { saved = JSON.parse(fs.readFileSync(SAVE, 'utf8')) || {}; } catch {}
   let ROOM = null; try { ROOM = JSON.parse(process.env.ROOM || 'null'); } catch {}   // an official room (official.js): opens by itself, and again whenever that failed
@@ -1249,7 +1249,7 @@ if (LOBBY) {
   const auto = async m => { saved.auto = m.auto === true; save(); };
   // the tunnel answers through the outside; after three misses a new one takes its place, under a new address
   if (TUNNEL) setInterval(async () => {
-    if (!room.open || room.checking || Date.now() < room.retryAt || Date.now() - room.checked < (!tunnel.running() ? 3000 : room.lost ? 5000 : 30000)) return;
+    if (!room.open || room.checking || Date.now() < room.retryAt || Date.now() - room.checked < (!tunnel.running() ? 3000 : room.lost ? 5000 : tunnel.every && tunnel.every() || 30000)) return;
     room.checking = true; const turn = room.turn, wanted = () => room.turn === turn;
     try {
       if (tunnel.running() && await tunnel.alive(room.url)) { room.lost = 0; if (room.step) room.step = ''; }

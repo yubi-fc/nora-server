@@ -1,13 +1,13 @@
 {
- "ver": "0.10.41",
+ "ver": "0.10.42",
  "node": 22,
- "note": "接続先の作りすぎとしてCloudflareに断られたときは、何度も頼み続けず、10分以上待ってからやり直すようにしました。断られたことも画面に出ます。v0.10.36より前の版の人は、安全のための修正も入るので、更新をおすすめします。",
+ "note": "公式ルームのつなぎ方の変更に合わせて、版の数字をそろえました。野良サーバーの部屋の動きは変わりません。v0.10.36より前の版の人は、安全のための修正も入るので、更新をおすすめします。",
  "files": {
-  "server.js": "2cd42e3babbfed70012073d0cd30922d3453feb8220523a9c5564d99e6e0a0bb",
-  "shared.js": "397120dcfb97828365b8e8df981dcbd8988b19be31596492dfc868907f7f8df6",
-  "tunnel.js": "340ad57442c8375dd5cff692b0997a843e4fc218ef68f5bcfb17c1284c616e4f",
+  "server.js": "658aaff2fab017b4a68e0f3cead2153a5da3b3827f5a2e77511d6e822ad9d74d",
+  "shared.js": "a714e2b1ce8ac810e36dec09ecc1f76a798492cf48b645bf8d44e14957b864ba",
+  "tunnel.js": "b708b969de1d1a65d0a1dc1e05e442df27760e72b5381f627980f070944ad84d",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "fCINBsJhxfjdvEnkD7CKUWNPaf6gt/62t5BrMLTKXLVu+6KB8E4x6EDcBhECO68J4ibxa/JCsZDzLUckVGs1AA=="
+ "sig": "Sp7723zYUqxmxsb8Gj/EximKA91P1B/qBkpJdgXPsngmzToeA010KtaCGU9qyPHrVobUOU0EqKVOfiGch+2IBg=="
 }

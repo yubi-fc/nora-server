@@ -41,4 +41,4 @@ async function start(port, wanted) {
 }
 return { start, stop, running: () => !!child };
 }
-module.exports = { ready, alive, make, ...make({ begun: pid => { if (process.send) process.send({ tunnel: pid }); } }) };   // process.send: an official.js from before v0.10.41 clears it away should this program crash
+module.exports = { EXE, ready, alive, make, ...make({ begun: pid => { if (process.send) process.send({ tunnel: pid }); } }) };   // process.send: an official.js from before v0.10.41 clears it away should this program crash
