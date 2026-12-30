@@ -1,13 +1,13 @@
 {
- "ver": "0.10.40",
+ "ver": "0.10.41",
  "node": 22,
- "note": "運営側の画面の追加に合わせて、版の数字をそろえました。部屋の動きは変わりません。v0.10.36より前の版の人は、安全のための修正も入るので、更新をおすすめします。",
+ "note": "接続先の作りすぎとしてCloudflareに断られたときは、何度も頼み続けず、10分以上待ってからやり直すようにしました。断られたことも画面に出ます。v0.10.36より前の版の人は、安全のための修正も入るので、更新をおすすめします。",
  "files": {
-  "server.js": "62873db02b89c5c0a6e35f3c196e50ae1663cb7e809984bbc5476a76b913802c",
-  "shared.js": "b75b7a0199673ff4a007bfb42f129291843259c462a92eab76d56bef4d558662",
-  "tunnel.js": "b6147fd86da21b639f74d58dcca3f42cda85cd8d44de5a11a6d3d967d190baee",
+  "server.js": "2cd42e3babbfed70012073d0cd30922d3453feb8220523a9c5564d99e6e0a0bb",
+  "shared.js": "397120dcfb97828365b8e8df981dcbd8988b19be31596492dfc868907f7f8df6",
+  "tunnel.js": "340ad57442c8375dd5cff692b0997a843e4fc218ef68f5bcfb17c1284c616e4f",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "a/ZJ5Z4hPJQ9cBXOaIgVkNSo/4WjUcsMDQ/Cn21RXUcM3kqaj/CMOlDulvY7fN3bTYsjh7+QKOIFGRpc6dl/BA=="
+ "sig": "fCINBsJhxfjdvEnkD7CKUWNPaf6gt/62t5BrMLTKXLVu+6KB8E4x6EDcBhECO68J4ibxa/JCsZDzLUckVGs1AA=="
 }

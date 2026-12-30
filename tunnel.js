@@ -1,22 +1,24 @@
 // Makes the room reachable from outside through a Cloudflare quick tunnel: a temporary https address, no account, no router settings.
-// The tunnel program is a child of this one and dies with it.
+// The tunnel program is a child of this one and dies with it. A room that anybody opens has its own; those of the official rooms belong to official.js, so that they outlive a new version of the room.
 'use strict';
 const { spawn } = require('child_process'), dns = require('dns').promises, fs = require('fs'), path = require('path');
 const EXE = process.env.CLOUDFLARED || path.join(__dirname, process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
 const wait = ms => new Promise(r => setTimeout(r, ms));
-let child = null;
 
 const ready = () => fs.existsSync(EXE);
-function stop() { const c = child; child = null; if (c) c.kill(); }
 const alive = async url => { try { return (await fetch(url + '/info', { signal: AbortSignal.timeout(6000) })).ok; } catch { return false; } };
 
+// begun(pid): it runs; ended(): it is gone although nobody stopped it
+function make({ begun = () => {}, ended = () => {} } = {}) {
+let child = null;
+function stop() { const c = child; child = null; if (c) c.kill(); }
 // resolves to the address once it really answers; goes on only while wanted() is true
 async function start(port, wanted) {
   stop();
   const c = child = spawn(EXE, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
-  if (process.send && c.pid) process.send({ tunnel: c.pid });   // official.js clears it away should this program crash
+  if (c.pid) begun(c.pid);
   let url = '', up = false, dead = false, log = '';
-  c.on('error', () => { dead = true; }); c.on('exit', () => { dead = true; if (child === c) child = null; });
+  c.on('error', () => { dead = true; }); c.on('close', () => { dead = true; if (child === c) { child = null; ended(); } });   // 'close': by then all it had to say is here
   c.stderr.on('data', d => {
     if (url && up) return;   // still read, so that the pipe never fills up
     log = (log + d).slice(-8000);
@@ -34,6 +36,9 @@ async function start(port, wanted) {
   }
   if (child === c) stop();
   if (!wanted()) return '';
-  throw new Error('外からつながるようにできませんでした。インターネット接続を確かめて、もう一度押してください。');
+  if (!url && /\b429\b|too many requests/i.test(log)) throw Object.assign(new Error('Cloudflareが、接続先の作りすぎとして断りました。しばらく待つと、また作れるようになります。'), { limited: true, log });
+  throw Object.assign(new Error('外からつながるようにできませんでした。インターネット接続を確かめて、もう一度押してください。'), { log, step: !url ? 'no address' : !up ? 'address, not connected' : !named ? 'connected, name not known' : 'connected, no answer' });
 }
-module.exports = { ready, start, stop, alive, running: () => !!child };
+return { start, stop, running: () => !!child };
+}
+module.exports = { ready, alive, make, ...make({ begun: pid => { if (process.send) process.send({ tunnel: pid }); } }) };   // process.send: an official.js from before v0.10.41 clears it away should this program crash

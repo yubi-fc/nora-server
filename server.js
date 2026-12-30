@@ -10,13 +10,21 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const Sim = require('./shared.js');
 const { PR, BR, REACH, clamp } = Sim; let { FW, FH, GW } = Sim, { BOX, SIX, SPOT: DOT, CIRCLE } = Sim.PITCHES.full;
-const tunnel = require('./tunnel.js');
+const tunnel = process.env.TUNNELS === 'parent' && process.send ? lent(require('./tunnel.js')) : require('./tunnel.js');
+// An official room: the tunnel belongs to official.js, so that a new version of this program goes on under the same address. The same doors as in tunnel.js
+function lent({ ready, alive }) {
+  let n = 0, url = '', pid = 0; const asked = new Map();
+  process.on('message', m => { if (!m || !m.line) return; if (m.line === 'down') { url = ''; pid = 0; return; } const f = asked.get(m.n); asked.delete(m.n); if (f) f(m); });
+  process.on('disconnect', () => { try { if (pid) process.kill(pid); } catch {} });   // official.js is gone without a word: nobody else would clear it away
+  const start = (port, wanted, anew) => new Promise((done, no) => { asked.set(++n, a => { if (!a.url) return no(new Error(a.error)); url = a.url; pid = a.pid; done(wanted() ? url : ''); }); process.send({ ask: n, anew: !!anew }); });   // anew: the one there is does not answer
+  return { ready, alive, start, stop() { url = ''; }, running: () => !!url };
+}
 let config = {}; try { config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')); } catch {}   // comes with the package: { lobby }
 const LOBBY = (process.env.LOBBY ?? config.lobby ?? '').replace(/\/+$/, '');   // with a lobby, people come in only while a room is open
 const TUNNEL = !!LOBBY && process.env.TUNNEL !== '0' && tunnel.ready();   // open to the internet, and then only through the tunnel
 const PORT = +process.env.PORT || (LOBBY ? 8090 : 8080), HOST = process.env.HOST || (TUNNEL ? '127.0.0.1' : '0.0.0.0'), HOSTPORT = +process.env.HOSTPORT || 8089;
 let MATCH = +process.env.MATCH || 180;
-const room = { open: !LOBBY, name: '', pass: '', id: '', key: '', pages: [], error: '', told: '', at: 0, busy: false, opening: false, step: '', turn: 0, url: '', lost: 0, checked: 0, fails: 0, retryAt: 0, shut: false };
+const room = { open: !LOBBY, name: '', pass: '', id: '', key: '', pages: [], error: '', told: '', at: 0, busy: false, opening: false, step: '', turn: 0, url: '', lost: 0, checked: 0, fails: 0, limits: 0, retryAt: 0, shut: false };
 const DT = 1 / 120, SEND = 1 / 30;
 
 // ---- Web page ----
@@ -1187,7 +1195,7 @@ if (LOBBY) {
   const SAVE = process.env.SAVE || path.join(__dirname, 'room.json');   // what the room was like last time; stays on this PC
   let saved = {}; try { saved = JSON.parse(fs.readFileSync(SAVE, 'utf8')) || {}; } catch {}
   let ROOM = null; try { ROOM = JSON.parse(process.env.ROOM || 'null'); } catch {}   // an official room (official.js): opens by itself, and again whenever that failed
-  const failed = () => { room.retryAt = Date.now() + Math.min(120e3, 3000 * 2 ** ++room.fails); };   // a tunnel asked for too often is refused
+  const failed = e => { room.fails++; room.retryAt = Date.now() + (e && e.limited ? Math.min(36e5, 6e5 * 2 ** (room.limits++)) : Math.min(120e3, 3000 * 2 ** room.fails)); };   // limited: Cloudflare refuses who asks too often, so a long rest: 10 minutes, 20, 40, an hour
   const save = () => ROOM || fs.writeFile(SAVE, JSON.stringify(saved), () => {});
   const known = r => { room.pages = [new URL(LOBBY).origin, ...(Array.isArray(r.pages) ? r.pages.filter(p => typeof p === 'string') : [])]; room.at = Date.now(); room.told = JSON.stringify(facts()); room.error = ''; room.lobbyVer = Sim.isVer(r.ver) ? r.ver : ''; };
   // this copy's own key to the lobby: asked for once, then kept beside the room
@@ -1219,8 +1227,8 @@ if (LOBBY) {
         if (TUNNEL) { room.url = await tunnel.start(PORT, wanted); if (!wanted()) return; room.step = 'ロビーに登録しています…'; }
         await announce();
         if (!wanted()) { say('/rooms/' + room.id, { key: room.key, gone: true }).catch(() => {}); return; }
-        Object.assign(room, { open: true, opening: false, step: '', lost: 0, fails: 0, checked: Date.now() }); wrong = 0; wrongs.clear(); console.log(`部屋「${name}」を開きました`);
-      } catch (e) { if (wanted()) { tunnel.stop(); failed(); Object.assign(room, { opening: false, step: '', url: '', error: trouble(e) }); } }
+        Object.assign(room, { open: true, opening: false, step: '', lost: 0, fails: 0, limits: 0, checked: Date.now() }); wrong = 0; wrongs.clear(); console.log(`部屋「${name}」を開きました`);
+      } catch (e) { if (wanted()) { tunnel.stop(); failed(e); Object.assign(room, { opening: false, step: '', url: '', error: trouble(e) }); } }
     })();
   };
   const close = async () => {
@@ -1247,10 +1255,10 @@ if (LOBBY) {
       if (tunnel.running() && await tunnel.alive(room.url)) { room.lost = 0; if (room.step) room.step = ''; }
       else if (++room.lost >= 3 || !tunnel.running()) {
         room.step = '接続が切れたので、つなぎ直しています…'; console.log('外からの接続をつなぎ直しています');
-        const url = await tunnel.start(PORT, wanted);
-        if (wanted()) { Object.assign(room, { url, lost: 0, fails: 0, step: '', told: '', moved: true, at: 0 }); console.log('つなぎ直しました'); }
+        const url = await tunnel.start(PORT, wanted, true);
+        if (wanted()) { Object.assign(room, { url, lost: 0, fails: 0, limits: 0, step: '', told: '', moved: true, at: 0 }); console.log('つなぎ直しました'); }
       }
-    } catch { if (wanted()) { room.lost = 3; failed(); } }   // no internet: keeps trying
+    } catch (e) { if (wanted()) { room.lost = 3; failed(e); } }   // no internet: keeps trying
     room.checked = Date.now(); room.checking = false;
   }, 1000);
   setInterval(async () => {   // soon after somebody comes or goes, otherwise once a minute
