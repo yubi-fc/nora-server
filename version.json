@@ -1,13 +1,13 @@
 {
- "ver": "0.10.42",
+ "ver": "0.10.43",
  "node": 22,
- "note": "公式ルームのつなぎ方の変更に合わせて、版の数字をそろえました。野良サーバーの部屋の動きは変わりません。v0.10.36より前の版の人は、安全のための修正も入るので、更新をおすすめします。",
+ "note": "ロビー（ゲーム本体）の v0.10.43 に合わせました。部屋のソフトの動きは変わりません。v0.10.36 より前のものを使っている場合は、安全のための修正が入っているので更新してください。",
  "files": {
   "server.js": "658aaff2fab017b4a68e0f3cead2153a5da3b3827f5a2e77511d6e822ad9d74d",
-  "shared.js": "a714e2b1ce8ac810e36dec09ecc1f76a798492cf48b645bf8d44e14957b864ba",
+  "shared.js": "a08e0fcfd2c3ec773448785ccb237f95f8966b2251b7c30aaebd4f22d0050455",
   "tunnel.js": "b708b969de1d1a65d0a1dc1e05e442df27760e72b5381f627980f070944ad84d",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "Sp7723zYUqxmxsb8Gj/EximKA91P1B/qBkpJdgXPsngmzToeA010KtaCGU9qyPHrVobUOU0EqKVOfiGch+2IBg=="
+ "sig": "1j0rtMnNrrjj+Yw8kAxaUM63vutFMeOG2wZuKqEcEuB7u2Wadc5iQY7CeVs7rhc3XX6f2FaD4waeAhnaYPbMAA=="
 }
