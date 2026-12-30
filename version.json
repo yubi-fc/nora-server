@@ -1,13 +1,13 @@
 {
- "ver": "0.10.44",
+ "ver": "0.10.45",
  "node": 22,
- "note": "CPUに、動き方が変わる「プレースタイル」が付くようになりました（敵の名前は試合の初めに出ます）。v0.10.36より前から更新する方には、安全のための修正も入ります。",
+ "note": "試合でもらえるコインが増え、野良サーバーの1日の上限が900枚になりました。v0.10.36より前から更新する方には、安全のための修正も入ります。",
  "files": {
   "server.js": "048f873af1966719a80f90c92dc2bc659c1e731bad1193d8f47a08adf3c66afd",
-  "shared.js": "7743f30f59c1d918871e9a3d1053ad125ed847d733b0ccfa9f0af7b86aff0a57",
+  "shared.js": "5ddf5faf902ff239f9d46b5a5b5a421308c3638e44b7bf7e63176c79c86a5cb3",
   "tunnel.js": "b708b969de1d1a65d0a1dc1e05e442df27760e72b5381f627980f070944ad84d",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "YEtua3ZYxySSVc7RzwYnnR23yjENjlm6DvM8DCVWOREv8SxE2enNTsRsi0JweUZxX83sjIDLYrEFWmuJ7ItoCA=="
+ "sig": "N9U0VQGrgMQgUW8CBwmdKT+suplU56AdYoMercdoRiqXxrad/ZbO+0ODfETJEenzyD0UbbV0um9ageAE5yAPAQ=="
 }

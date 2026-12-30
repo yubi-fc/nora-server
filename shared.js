@@ -292,10 +292,10 @@
     HEARTS: [null, null, null, null, null, null, null, null, null, null, 'roulette', 'drive', 'speed', 'spirit', 'curve', 'trap'],   // the skill of its own; those only with SR and UR
     PARTY: [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3], SETMAX: 6,   // the ranks of the celebrations
     BASE: { quick: ['quick'], roul: ['roulette'], feint: ['elastico', 'vturn'] },   // skills of the boots everybody has
-    PRICE: 100, BACKPAY: [10, 20, 40, 100], START: 300, LEARN: 700 /* with START ten draws, so one SR for sure */, COINMAX: 999999, MOST: 40, SURE: 10, DRILLPAY: 2, DRILLMAX: 40, PLAYMAX: 300, SOLOMAX: 300,   // coins in one day: PLAYMAX from matches in rooms anybody may open, SOLOMAX from those only the page tells of (against the CPU); no end in the official rooms
+    PRICE: 100, BACKPAY: [10, 20, 40, 100], START: 300, LEARN: 700 /* with START ten draws, so one SR for sure */, COINMAX: 999999, MOST: 40, SURE: 10, DRILLPAY: 2, DRILLMAX: 40, PLAYMAX: 900, SOLOMAX: 300,   // coins in one day: PLAYMAX from matches in rooms anybody may open, SOLOMAX from those only the page tells of (against the CPU); no end in the official rooms
     GEMS: 3, GEMMAX: 99, SWAP: 5,   // crystals for one skill; most of one kind; any so many buy one of choice
     day: now => new Date(now + 9 * 36e5).toISOString().slice(0, 10),   // in Japan
-    pay: (secs, goals, won) => ({ time: Math.min(90, Math.round(secs / 4)), win: won && secs >= 60 ? 20 : 0, goals: 5 * Math.min(5, goals) })
+    pay: (secs, goals, won) => ({ time: Math.min(90, Math.round(secs / 3.6)), win: won && secs >= 60 ? Math.min(50, Math.round(secs / 2.4)) : 0, goals: 5 * Math.min(5, goals) })
   };
   // where things are worn: five places. An item keeps the list it comes from ('slot') and its number there; the place follows from both
   KIT.PLACES = ['head', 'eye', 'mouth', 'arm', 'hand'];
@@ -433,7 +433,7 @@
     if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^.*:/, '');
     const [a, b] = ip.split('::'), l = a ? a.split(':') : [], r = b ? b.split(':') : []; return [...l, ...Array(b === undefined ? 0 : Math.max(0, 8 - l.length - r.length)).fill('0'), ...r].slice(0, 4).map(v => v.replace(/^0+(?=.)/, '')).join(':');
   }
-  root.Sim = { lineOf, marks, tidyKeeper, tidyStyles, PATS, USUAL, APART, kitGap, kitPair, dyeOf, isKit, isCrest, cleanText, KIT, VERSION: '0.10.44', verCmp, isVer,   // shown to people; 公開版/publish.js counts the last number up with every release, the middle one with --big
+  root.Sim = { lineOf, marks, tidyKeeper, tidyStyles, PATS, USUAL, APART, kitGap, kitPair, dyeOf, isKit, isCrest, cleanText, KIT, VERSION: '0.10.45', verCmp, isVer,   // shown to people; 公開版/publish.js counts the last number up with every release, the middle one with --big
     PROTO: 8,   // goes up when a page and a server of different ages can no longer play together
     WORDS: 4, WORD: 20,   // messages of one's own: how many one keeps, and their letters
     MOVES: 15,   // how many goal celebrations there are (PARTY in index.html)
