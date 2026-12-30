@@ -1,13 +1,13 @@
 {
- "ver": "0.10.45",
+ "ver": "0.10.46",
  "node": 22,
- "note": "試合でもらえるコインが増え、野良サーバーの1日の上限が900枚になりました。v0.10.36より前から更新する方には、安全のための修正も入ります。",
+ "note": "フレンド機能に対応しました。この部屋にいる人を、そのフレンドが見つけて合流できます。試合後の画面から、いっしょに遊んだ人へフレンド申請もできます。v0.10.36より前から更新する方には、安全のための修正も入ります。",
  "files": {
-  "server.js": "048f873af1966719a80f90c92dc2bc659c1e731bad1193d8f47a08adf3c66afd",
-  "shared.js": "5ddf5faf902ff239f9d46b5a5b5a421308c3638e44b7bf7e63176c79c86a5cb3",
+  "server.js": "daf4168c22c0d7a2184e77160cb2252fd95e67ee92eb8c3ae57db302ec4219be",
+  "shared.js": "eb6d5d5cb3a940fea66774a1f43710ff93286a7a2ce2ad927c2aae3cec455c5b",
   "tunnel.js": "b708b969de1d1a65d0a1dc1e05e442df27760e72b5381f627980f070944ad84d",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "N9U0VQGrgMQgUW8CBwmdKT+suplU56AdYoMercdoRiqXxrad/ZbO+0ODfETJEenzyD0UbbV0um9ageAE5yAPAQ=="
+ "sig": "XApFLz0pbxLhOdFsVCnausXcSAG0g3gAVy10PAz5Fk1OgOrhLoNChSHx6bxkqL94GYONmCYfy1gYesRAl0ApDQ=="
 }

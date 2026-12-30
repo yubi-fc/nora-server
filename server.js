@@ -199,7 +199,7 @@ const crew = () => [...people(), ...[...away.values()].map(h => h.c)], kept = i 
 function returned(c, key) {
   const h = away.get(key), o = h ? h.c : people().find(o => o.key === key); if (!o) return false;   // still on its place: the old line is dead, only nobody has noticed yet
   away.delete(key); if (!h) o.cut();
-  for (const k of ['n', 'pid', 'i', 'no', 'ack', 'ackAt', 'again', 'ready', 'secs', 'goals', 'name', 'look', 'more', 'firm', 'boot', 'skills', 'sure', 'who', 'club', 'title', 'vetted', ...PERKS]) if (o[k] !== undefined) c[k] = o[k];
+  for (const k of ['n', 'pid', 'i', 'no', 'ack', 'ackAt', 'again', 'ready', 'secs', 'goals', 'name', 'look', 'more', 'firm', 'boot', 'skills', 'sure', 'who', 'club', 'title', 'card', 'vetted', ...PERKS]) if (o[k] !== undefined) c[k] = o[k];
   if (arena) { c.nets = o.nets; if (h) arenaIn(c); else mine(c, o.k, true); }
   o.heir = c; Object.assign(c, { choosing: false, watch: false, idle: 0, actAt: game.now, key: crypto.randomBytes(16).toString('hex') }); seat[c.i] = c;
   console.log(`復帰: P${c.no} いま${people().length}人`); c.send(hello(c)); tellNames(); if (game.mode === 'end') c.send({ t: 'wait' });
@@ -244,9 +244,9 @@ async function ask(c) {
   const pid = c.who.slice(0, 64); c.due = false; c.asking = true; c.nextAsk = Date.now() + 3000; let r = null; try { r = await tell('/rooms/' + room.id + '/who', { key: room.key, who: c.who }); } catch {}
   c.asking = false; if (!c.alive) return;
   if (r && r.code === 200 && outs.some(o => o.pid === pid)) return showOut(c);
-  if (r && r.code === 200) { c.pid = pid; c.club = clubOf(r.club); c.title = titleOf(r.title); renamed = true; skillsAre(c, r.skills); return vetted(c); }
+  if (r && r.code === 200) { c.pid = pid; c.card = typeof r.card === 'string' && /^[\w-]{20,200}$/.test(r.card) ? r.card : ''; c.club = clubOf(r.club); c.title = titleOf(r.title); renamed = true; skillsAre(c, r.skills); return vetted(c); }
   if (!r || r.code !== 404 || r.room === false) { c.due = true; c.nextAsk = Date.now() + 15000; return; }   // the lobby is out of reach: once more later
-  if (!c.due) { c.who = ''; c.club = null; c.title = ''; renamed = true; skillsAre(c, {}); c.send({ t: 'sure', v: 0 }); vetted(c); }
+  if (!c.due) { c.who = c.card = ''; c.club = null; c.title = ''; renamed = true; skillsAre(c, {}); c.send({ t: 'sure', v: 0 }); vetted(c); }
 }
 function skillsAre(c, s) {
   c.sure = {}; for (const k in s) { const v = Sim.KIT.SKILLS.includes(k) && Number(s[k]); if (v >= 1) c.sure[k] = Math.min(2, v); }
@@ -499,7 +499,8 @@ function noteRuns(dt) {   // looked at five times a second: what the phones send
     play.x[p.i] = p.x; play.y[p.i] = p.y; }
 }
 const warm = h => { const top = Math.max(1, ...h); return Array.from(h, v => (v ? Math.max(1, Math.round(v / top * 35)) : 0).toString(36)).join(''); };   // one character a square
-function sendStats() { for (const c of [...people(), ...watchers()]) c.send({ t: 'stats', v: stats.map(s => FIGURES.map(k => Math.round(s[k]))), heat: heat.map(warm), held, skills: seat.map((o, i) => o ? o.skills || null : body[i].gift ? [Sim.KIT.SKILLS.indexOf(body[i].gift)] : []), left: END }); }
+// cards: with them the pages can ask the lobby for friendship; what is on them only the lobby can read
+function sendStats() { for (const c of [...people(), ...watchers()]) c.send({ t: 'stats', v: stats.map(s => FIGURES.map(k => Math.round(s[k]))), heat: heat.map(warm), held, skills: seat.map((o, i) => o ? o.skills || null : body[i].gift ? [Sim.KIT.SKILLS.indexOf(body[i].gift)] : []), cards: seat.map(o => o && o.card || ''), left: END }); }
 function finish() { game.mode = 'end'; game.endT = END; console.log(`試合終了 黄${game.score[0]} - ${game.score[1]}赤`); snapshot(); sendStats(); settle(); nextFormat(); }
 
 // names on the shirts: sent to everybody when they change, not with every picture of the match
@@ -1247,7 +1248,7 @@ server.listen(PORT, HOST, () => {
 // ---- The room: made on a page that only this PC can open, and reported to the lobby ----
 if (LOBBY) {
   const say = tell;
-  const facts = () => ({ n: crew().length, mode: game.mode === 'wait' || game.mode === 'gather' || !crew().length ? 'wait' : 'play', max: arena ? ROOMFOR : fmt.size * 2 - 2, size: fmt.size, pitch: fmt.pitch, rules: fmt.rules, duel, arena, ver: Sim.VERSION, v: Sim.PROTO });
+  const facts = () => ({ n: crew().length, mode: game.mode === 'wait' || game.mode === 'gather' || !crew().length ? 'wait' : 'play', max: arena ? ROOMFOR : fmt.size * 2 - 2, size: fmt.size, pitch: fmt.pitch, rules: fmt.rules, duel, arena, ver: Sim.VERSION, v: Sim.PROTO, who: [...new Set(crew().map(c => (c.pid || '').slice(0, 16)).filter(Boolean))].sort() });
   const addr = () => room.url ? room.url.replace(/^http/, 'ws') + '/ws' : `ws://${HOST === '0.0.0.0' ? (lanUrls()[0] || 'http://127.0.0.1:' + PORT).slice(7) : HOST + ':' + PORT}/ws`;
   const SAVE = process.env.SAVE || path.join(__dirname, 'room.json');   // what the room was like last time; stays on this PC
   let saved = {}; try { saved = JSON.parse(fs.readFileSync(SAVE, 'utf8')) || {}; } catch {}

@@ -384,6 +384,8 @@
   // which club skills somebody has for which uniform: { kit: [skills] }
   const tidyStyles = o => { const v = {}; if (o && typeof o === 'object') for (const k in o) if (isKit(+k) && Array.isArray(o[k])) { const a = [...new Set(o[k].filter(s => typeof s === 'string' && Object.hasOwn(KIT.STYLES, s)))]; if (a.length) v[+k] = a; } return v; };
   KIT.stylePow = mates => mates > 0 ? Math.min(1, 0.25 + 0.25 * mates) : 0;   // clubmates in the team: one half, two three quarters, three all of it
+  // friends: how many; requests waiting for an answer, and sent in one day; days a request lasts; coins for every new player one brought along; days one counts as new
+  KIT.PAL = { MOST: 30, WAIT: 20, DAY: 20, KEEP: 30, PAY: 300, NEW: 7 };
   KIT.CLUB = { COST: 1000, MOST: 30, NAME: 12, BONUS: 20, MORE: 10, TOP: 50, DAY: 300, SECS: 45, ABOUT: 100, POSTS: 2,
     CSTART: 500, CMAX: 999999, CDAY: 3000, PRICE: { kits: 300, gk: 500, crest: 10 }, BACK: [30, 60, 120, 300], RESULT: [100, 50, 30], KEEPERS: 12 };   // the club's own coins: as many as its members earn in rooms, at most so many a day, and more for a match between clubs (won, drawn, lost). What its draws cost, and what is given back
   // ---- The club's own keepers. Each figure runs from 0 (the keeper every team has) to 1 (the best there is) ----
@@ -433,7 +435,7 @@
     if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^.*:/, '');
     const [a, b] = ip.split('::'), l = a ? a.split(':') : [], r = b ? b.split(':') : []; return [...l, ...Array(b === undefined ? 0 : Math.max(0, 8 - l.length - r.length)).fill('0'), ...r].slice(0, 4).map(v => v.replace(/^0+(?=.)/, '')).join(':');
   }
-  root.Sim = { lineOf, marks, tidyKeeper, tidyStyles, PATS, USUAL, APART, kitGap, kitPair, dyeOf, isKit, isCrest, cleanText, KIT, VERSION: '0.10.45', verCmp, isVer,   // shown to people; 公開版/publish.js counts the last number up with every release, the middle one with --big
+  root.Sim = { lineOf, marks, tidyKeeper, tidyStyles, PATS, USUAL, APART, kitGap, kitPair, dyeOf, isKit, isCrest, cleanText, KIT, VERSION: '0.10.46', verCmp, isVer,   // shown to people; 公開版/publish.js counts the last number up with every release, the middle one with --big
     PROTO: 8,   // goes up when a page and a server of different ages can no longer play together
     WORDS: 4, WORD: 20,   // messages of one's own: how many one keeps, and their letters
     MOVES: 15,   // how many goal celebrations there are (PARTY in index.html)
