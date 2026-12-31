@@ -1,13 +1,13 @@
 {
- "ver": "0.10.50",
+ "ver": "0.10.51",
  "node": 22,
- "note": "ゲーム本体の版（v0.10.50）に合わせた更新です。部屋のソフトの動きは変わりません。v0.10.36より前の版を使っている方は、安全のための修正も入っているので、必ず更新してください。",
+ "note": "ゴール前に敵が集まっているとき、キーパーが目の前の敵に球を渡してしまう不具合を直しました。v0.10.36より前の版を使っている方は、安全のための修正も入るので、必ず更新してください。",
  "files": {
-  "server.js": "b52697a62937d056378b79e11eed1d2622759677e96392d3bfbf309d0811580e",
-  "shared.js": "1dae8f558b26efefa1ab343fecf25d3762cba2a79715783450ce7f0bb1b9a244",
+  "server.js": "3376647496429dbcd46775e17eb4f1ddca39a82523fac30f53f18645d928fa1f",
+  "shared.js": "5216edd089d79e93b6cd04c976004ca6ca1831009ba62ae369a53bfffc344592",
   "tunnel.js": "9716b59f6fc895ee0ce27b9683bb148c27d70c5693f9c48a6a923ebcc2a1546f",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "dBPk+QaEoyZbCyKqDYTLtolnreoqwPC0YC9MdvmNFCOZs+blcswtAveN+vp9L8aVrBqbb/o0caoQT1Hzy7FpAA=="
+ "sig": "4AwtWOaFLzUlqP1cWuAjNBA9+FVBtEz49cT8LjJelyCuGyWWfmUNuCoaO0qEeeHSUJRDZM/Kls5PYCKcnHqmCg=="
 }

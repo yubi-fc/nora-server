@@ -1091,7 +1091,12 @@ function handOut(dt) {   // the keeper has the ball, and plays it out after a mo
   // it never carries the ball over its own line
   ball.y = clamp(ball.y, BR + 1, FH - BR - 1);
   if (game.mode !== 'play') game.hold = -1;
-  else if (!lying(p) && (game.holdT -= dt) <= 0) { game.hold = -1; if (arena) { const q = seat[slot.man] ? body[slot.man] : null, l = q ? Math.max(120, gap(p, q)) : 500; strike(p, q ? Math.atan2(q.y - p.y, q.x - p.x) : a, clamp(l / 1.1, 260, 760), clamp(l * 0.55, 90, 420), 0.8); p.noTouch = 0.6; return; } const to = findPass(p, true); if (to) sendPass(p, to, 0.8); else strike(p, a, 560, 420, 0.8); p.noTouch = 0.5; }
+  else if (!lying(p) && (game.holdT -= dt) <= 0) { game.hold = -1; if (arena) { const q = seat[slot.man] ? body[slot.man] : null, l = q ? Math.max(120, gap(p, q)) : 500; strike(p, q ? Math.atan2(q.y - p.y, q.x - p.x) : a, clamp(l / 1.1, 260, 760), clamp(l * 0.55, 90, 420), 0.8); p.noTouch = 0.6; return; } const to = findPass(p, true), crowd = body.some(q => q.team !== p.team && !lying(q) && gap(q, p) < 200); if (to && !(crowd && to.open < 100)) sendPass(p, to, 0.8); else if (crowd) strike(p, clearWay(p, a), 520, 520, 0.8); else strike(p, a, 560, 420, 0.8); p.noTouch = 0.5; }
+}
+function clearWay(p, a) {   // opponents close by and no safe pass: high over them, to where the fewest of them stand. 900: as far as it flies and rolls, so that it stays on the pitch
+  let best = a, top = -1e9;
+  for (let k = -3; k <= 3; k++) { const w = a + k * 0.3, x = ball.x + Math.cos(w) * 900, v = lane(p.team, ball.x + Math.cos(w) * 200, ball.y + Math.sin(w) * 200) - (x < 0 || x > FW ? 150 : 0); if (v > top) { top = v; best = w; } }
+  return best;
 }
 function rollBall(dt) {
   Sim.stepBall(ball, dt, () => {
