@@ -1,13 +1,13 @@
 {
- "ver": "0.10.48",
+ "ver": "0.10.49",
  "node": 22,
- "note": "ゲーム本体の版（v0.10.48）に合わせた更新です。部屋のソフトの動きは変わりません。v0.10.36より前の版を使っている方は、安全のための修正も入っているので、必ず更新してください。",
+ "note": "だれもいない部屋が、ロビーの一覧に最大1分ほど「1人」のまま残ることがあった不具合を直しました。v0.10.36より前の版を使っている方は、安全のための修正も入っているので、必ず更新してください。",
  "files": {
-  "server.js": "8231ba4c45b5c2dd7b181b4e67053051901eba239702a691977e17c34b6e6208",
-  "shared.js": "880998065109926c21e7a9ad58ea5f9da9444ce2646a2c598a92ef20c4455075",
+  "server.js": "b52697a62937d056378b79e11eed1d2622759677e96392d3bfbf309d0811580e",
+  "shared.js": "7965020961423b85bed6824933028f6c141d033e66347e685f2b516992b37817",
   "tunnel.js": "9716b59f6fc895ee0ce27b9683bb148c27d70c5693f9c48a6a923ebcc2a1546f",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "ix5noWs6pFl8lgK3/lK06SQnHalxkTvxONpkl9RDQAA8ThVNcQtHzWYuEb0ZCaq6NZ7/zwKM8vCxs1idm0cOCg=="
+ "sig": "uJV/4rIp7dhGBx243PMwmw1CARjNKJQ0GgE7fxUyfnZTys+SQmCwDv1XiyJbJvlNXPp5le2oPPxIu22dJqj1CA=="
 }

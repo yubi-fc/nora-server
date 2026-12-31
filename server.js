@@ -1255,7 +1255,7 @@ if (LOBBY) {
   let ROOM = null; try { ROOM = JSON.parse(process.env.ROOM || 'null'); } catch {}   // an official room (official.js): opens by itself, and again whenever that failed
   const failed = e => { room.fails++; room.retryAt = Date.now() + (e && e.limited ? Math.min(36e5, 6e5 * 2 ** (room.limits++)) : Math.min(120e3, 3000 * 2 ** room.fails)); };   // limited: Cloudflare refuses who asks too often, so a long rest: 10 minutes, 20, 40, an hour
   const save = () => ROOM || fs.writeFile(SAVE, JSON.stringify(saved), () => {});
-  const known = r => { room.pages = [new URL(LOBBY).origin, ...(Array.isArray(r.pages) ? r.pages.filter(p => typeof p === 'string') : [])]; room.at = Date.now(); room.told = JSON.stringify(facts()); room.error = ''; room.lobbyVer = Sim.isVer(r.ver) ? r.ver : ''; };
+  const known = (r, now) => { room.pages = [new URL(LOBBY).origin, ...(Array.isArray(r.pages) ? r.pages.filter(p => typeof p === 'string') : [])]; room.at = Date.now(); room.told = JSON.stringify(now); room.error = ''; room.lobbyVer = Sim.isVer(r.ver) ? r.ver : ''; };   // now: the facts that were sent, not those of this moment; what changed during the answer is still news
   // this copy's own key to the lobby: asked for once, then kept beside the room
   const MAKER = process.env.MAKER || path.join(path.dirname(SAVE), 'maker.json'); let maker = ''; try { maker = JSON.parse(fs.readFileSync(MAKER, 'utf8')).maker || ''; } catch {}
   const credentials = async () => {
@@ -1264,10 +1264,10 @@ if (LOBBY) {
     return { maker };
   };
   const announce = async again => {
-    const r = await say('/rooms', { ...await credentials(), name: room.name, locked: !!room.pass, addr: addr(), min: MATCH / 60, ...facts() });
+    const who = await credentials(), now = facts(), r = await say('/rooms', { ...who, name: room.name, locked: !!room.pass, addr: addr(), min: MATCH / 60, ...now });
     if (r.renew && !again) { maker = ''; return announce(true); }   // unused for so long that the lobby forgot it
     if (r.code !== 200) throw Object.assign(new Error(r.error || 'ロビーに登録できませんでした。'), { refused: r.code === 403 });
-    Object.assign(room, { id: r.id, key: r.key }); known(r);
+    Object.assign(room, { id: r.id, key: r.key }); known(r, now);
     for (const c of people()) c.send({ t: 'id', v: r.id });   // registered anew: the old tickets are for another room
   };
   const trouble = e => /fetch failed|timeout|aborted/i.test(e.message) ? 'ロビーにつながりません。インターネット接続を確かめてください。' : e.message;
@@ -1321,14 +1321,14 @@ if (LOBBY) {
     room.checked = Date.now(); room.checking = false;
   }, 1000);
   setInterval(async () => {   // soon after somebody comes or goes, otherwise once a minute
-    const since = Date.now() - room.at, news = JSON.stringify(facts()) !== room.told;
+    const since = Date.now() - room.at, now = facts(), news = JSON.stringify(now) !== room.told;
     if (!room.open || room.busy || since < (room.error ? 10000 : news ? 5000 : 60000)) return;
     room.busy = true; const turn = room.turn, url = room.url;
     try {
-      const r = await say('/rooms/' + room.id, { key: room.key, ...facts(), ...(room.moved ? { addr: addr() } : {}) });
+      const r = await say('/rooms/' + room.id, { key: room.key, ...now, ...(room.moved ? { addr: addr() } : {}) });
       if (room.turn !== turn) { /* closed meanwhile */ }
       else if (r.code === 404) { await announce(); if (room.url === url) room.moved = false; if (room.turn !== turn) say('/rooms/' + room.id, { key: room.key, gone: true }).catch(() => {}); }
-      else if (r.code === 200) { known(r); if (room.url === url) room.moved = false; } else throw new Error('ロビーに知らせられませんでした。');
+      else if (r.code === 200) { known(r, now); if (room.url === url) room.moved = false; } else throw new Error('ロビーに知らせられませんでした。');
     } catch (e) { if (e.refused && !ROOM && room.turn === turn) await close(); room.error = trouble(e); room.at = Date.now(); }   // refused: whoever looks after the lobby took the room off it
     room.busy = false;
   }, 1000);
