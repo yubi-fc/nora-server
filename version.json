@@ -1,13 +1,13 @@
 {
- "ver": "0.10.47",
+ "ver": "0.10.48",
  "node": 22,
- "note": "Cloudflareが混んでいて、部屋が外からつながるまでに時間がかかるとき、90秒であきらめず、最大15分待つようにしました。待っている間は、部屋を作る画面に出ます。v0.10.36より前の版を使っている方は、安全のための修正も入っているので、必ず更新してください。",
+ "note": "ゲーム本体の版（v0.10.48）に合わせた更新です。部屋のソフトの動きは変わりません。v0.10.36より前の版を使っている方は、安全のための修正も入っているので、必ず更新してください。",
  "files": {
   "server.js": "8231ba4c45b5c2dd7b181b4e67053051901eba239702a691977e17c34b6e6208",
-  "shared.js": "0e2dac3182282bf0a0e260b1f00048b350f96484374478fa552098d6de88f006",
+  "shared.js": "880998065109926c21e7a9ad58ea5f9da9444ce2646a2c598a92ef20c4455075",
   "tunnel.js": "9716b59f6fc895ee0ce27b9683bb148c27d70c5693f9c48a6a923ebcc2a1546f",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "FnOgkdLaZZGFlaIyvbK2rplkmTCxyD7BAzXHK6CEEQS4RdSCplsWR/mPRY5/zV+qS+DllqSaj4IJEXVPTUkcCg=="
+ "sig": "ix5noWs6pFl8lgK3/lK06SQnHalxkTvxONpkl9RDQAA8ThVNcQtHzWYuEb0ZCaq6NZ7/zwKM8vCxs1idm0cOCg=="
 }
