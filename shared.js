@@ -387,7 +387,7 @@
   // friends: how many; requests waiting for an answer, and sent in one day; days a request lasts; coins for every new player one brought along; days one counts as new
   KIT.PAL = { MOST: 30, WAIT: 20, DAY: 20, KEEP: 30, PAY: 300, NEW: 7 };
   KIT.CLUB = { COST: 1000, MOST: 30, NAME: 12, BONUS: 20, MORE: 10, TOP: 50, DAY: 300, SECS: 45, ABOUT: 100, POSTS: 2,
-    CSTART: 500, CMAX: 999999, CDAY: 3000, PRICE: { kits: 300, gk: 500, crest: 10 }, BACK: [30, 60, 120, 300], RESULT: [100, 50, 30], KEEPERS: 12 };   // the club's own coins: as many as its members earn in rooms, at most so many a day, and more for a match between clubs (won, drawn, lost). What its draws cost, and what is given back
+    CSTART: 500, CMAX: 999999, CDAY: 3000, PRICE: { kits: 300, gk: 500, crest: 10 }, BACK: [30, 60, 120, 300], RESULT: [100, 50, 30], MEN: 100 };   // the club's own coins: as many as its members earn in rooms, at most so many a day, and more for a match between clubs (won, drawn, lost). What its draws cost, and what is given back
   // ---- The club's own keepers. Each figure runs from 0 (the keeper every team has) to 1 (the best there is) ----
   KIT.KEEPER = {
     FIG: { react: '反応', jump: 'とびつき', hands: 'キャッチ', rush: '飛び出し' }, FRONT: { react: '電光の', jump: '天空の', hands: '鉄腕の', rush: '疾風の' },
@@ -395,9 +395,38 @@
     TRAITS: { pk: ['PKストッパー', 'PKで、けった瞬間に反応する。'], wall: ['一対一の壁', '相手がドリブルで来ると、前に出てコースをせまくする。'], long: ['長い腕', '遠いボールにも手がとどく。'], grab: ['がっちりキャッチ', '強いシュートも、はじかずにつかむ。'], quick: ['すばやい球出し', 'つかんだあと、すぐ味方へわたす。'] },
     ODDS: [[1, 0], [0.5, 0.5], [0, 1], [0, 0, 1]]   // by rank: how likely it is to have none, one, two of these
   };
+  // ---- CPUs of the club's own for every other place. They come out of the same draw as the keepers and are kept in the same list (gks); 'post' tells them apart. Figures: 0 = what every CPU can do, 1 = the best there is ----
+  KIT.HELPER = {
+    POSTS: { GK: 'GK', DF: 'DF', MF: 'MF', FW: 'FW' }, SHARE: { GK: 15, DF: 30, MF: 30, FW: 25 },   // how often each comes, in %
+    FIG: { run: '足の速さ', shot: 'シュート', pass: 'パス', guard: '守備' }, FRONT: { run: '韋駄天', shot: '豪砲', pass: '魔術師', guard: '鉄壁' },
+    NAMES: ['ケン', 'リク', 'ソラ', 'タイガ', 'ユウ', 'レン', 'ジン', 'カイ', 'ゲン', 'シュン', 'ヒビキ', 'アラシ', 'ツバサ', 'ミナト', 'ハルカ', 'カエデ', 'ヒカル', 'マコト', 'アオイ', 'チヒロ', 'ツムギ', 'コトネ', 'サクラ', 'ミライ', 'ホクト', 'スバル', 'ナオ', 'イブキ', 'トモエ', 'キリコ', 'ムサシ', 'コジロウ', 'サスケ', 'ハンゾウ', 'ゴエモン', 'ベンケイ', 'オトワ', 'シグレ', 'フブキ', 'イナズマ'],
+    // skills that do something in the hands of a CPU, and in the right place; PLACE: only for these defenders
+    GIFTS: { '': 'speed horse oni slip glass cut hunter slide read air giant act sly counter wall duo', FW: 'goal middle knuckle press brink', MF: 'maker water thru middle lob', DF: 'line coach last kaiser toss lob' }, PLACE: { line: 'CB', kaiser: 'CB', toss: 'SB', lob: 'SB' },
+    ACTS: { DF: ['inv', 'wingback', 'libero', 'sweeper', 'ace'], MF: ['shadow', 'regi', 'box', 'ace'], FW: ['brk', 'diag', 'target', 'false9', 'winger'] },
+    SPAN: [[0, 0.4], [0.2, 0.6], [0.4, 0.8], [0.6, 1]],   // by rank: the figures run from … to …
+    ODDS: { gift: [0.25, 0.6, 1, 1], act: [0.15, 0.35, 0.6, 1] },   // by rank: how likely a skill and a play style are
+    LINE: { CB: ['DF', 6], SB: ['DF', 4], MF: ['MF', 8], WG: ['FW', 4], CF: ['FW', 6] }   // the places the captain puts them in: who may stand there, and how many can wait in turn
+  };
+  KIT.giftsOf = post => [...new Set((KIT.HELPER.GIFTS[''] + ' ' + KIT.HELPER.GIFTS[post]).split(' '))];
   const isKeeper = o => !!o && typeof o === 'object' && typeof o.id === 'string' && /^k[a-z0-9]{4,20}$/.test(o.id) && !!KIT.RANKS[o.rank];
   // a keeper as somebody else told of it: only what is known, within its limits; null when it is none
   const tidyKeeper = o => !isKeeper(o) ? null : { id: o.id, name: cleanText(o.name, 10), rank: o.rank, look: Number.isInteger(o.look) && o.look > 0 && o.look < LOOKTOP ? o.look : 1, fig: Object.keys(KIT.KEEPER.FIG).map((_, i) => clamp(+(o.fig || [])[i] || 0, 0, 1)), traits: [...new Set(Array.isArray(o.traits) ? o.traits : [])].filter(k => typeof k === 'string' && Object.hasOwn(KIT.KEEPER.TRAITS, k)).slice(0, 2) };   // coins to found one; members; letters; coins for a match with one clubmate, for each further one, at most, in one day; seconds both must have played
+  const isMan = o => isKeeper(o) && typeof o.post === 'string' && Object.hasOwn(KIT.HELPER.ACTS, o.post);
+  const tidyMan = o => !isMan(o) ? o && o.post ? null : tidyKeeper(o) : { id: o.id, post: o.post, name: cleanText(o.name, 10), rank: o.rank, look: Number.isInteger(o.look) && o.look > 0 && o.look < LOOKTOP ? o.look : 1, fig: Object.keys(KIT.HELPER.FIG).map((_, i) => clamp(+(o.fig || [])[i] || 0, 0, 1)),
+    gift: typeof o.gift === 'string' && KIT.giftsOf(o.post).includes(o.gift) ? o.gift : '', act: typeof o.act === 'string' && KIT.HELPER.ACTS[o.post].includes(o.act) ? o.act : '', traits: [] };
+  // who waits for which place, in turn: { CB: [ids], … }. Only those the club has, where they may stand
+  function tidyLine(o, men) {
+    const by = new Map(men.filter(isMan).map(m => [m.id, m])), v = {};
+    for (const k in KIT.HELPER.LINE) { const [post, most] = KIT.HELPER.LINE[k], a = o && typeof o === 'object' && Object.hasOwn(o, k) && Array.isArray(o[k]) ? o[k] : []; v[k] = [...new Set(a)].filter(id => typeof id === 'string' && by.has(id) && by.get(id).post === post).slice(0, most); }
+    return v;
+  }
+  const placesOf = (size, role, form) => Object.keys(KIT.HELPER.LINE).filter(k => postIs(size, role, k, form));
+  // who stands where: { role: man }. The places get their men in the usual order, those of people (taken) last. Nobody stands in two places
+  function castMen(size, form, line, men, taken = () => false) {
+    const by = new Map(men.map(m => [m.id, m])), used = new Set(), at = {}, { order } = shapeOf(size, form);
+    for (const late of [false, true]) for (const r of order) if (!!taken(r) === late) { const id = placesOf(size, r, form).flatMap(k => line[k] || []).find(id => by.has(id) && !used.has(id)); if (id) { used.add(id); at[r] = by.get(id); } }
+    return at;
+  }
   const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), labs = {};
   function lab([r, g, b]) {   // colours as the eye tells them apart
     const l = v => v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92, f = v => v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116; [r, g, b] = [l(r), l(g), l(b)];
@@ -435,7 +464,7 @@
     if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^.*:/, '');
     const [a, b] = ip.split('::'), l = a ? a.split(':') : [], r = b ? b.split(':') : []; return [...l, ...Array(b === undefined ? 0 : Math.max(0, 8 - l.length - r.length)).fill('0'), ...r].slice(0, 4).map(v => v.replace(/^0+(?=.)/, '')).join(':');
   }
-  root.Sim = { lineOf, marks, tidyKeeper, tidyStyles, PATS, USUAL, APART, kitGap, kitPair, dyeOf, isKit, isCrest, cleanText, KIT, VERSION: '0.10.51', verCmp, isVer,   // shown to people; 公開版/publish.js counts the last number up with every release, the middle one with --big
+  root.Sim = { lineOf, marks, tidyKeeper, isMan, tidyMan, tidyLine, placesOf, castMen, tidyStyles, PATS, USUAL, APART, kitGap, kitPair, dyeOf, isKit, isCrest, cleanText, KIT, VERSION: '0.10.52', verCmp, isVer,   // shown to people; 公開版/publish.js counts the last number up with every release, the middle one with --big
     PROTO: 8,   // goes up when a page and a server of different ages can no longer play together
     WORDS: 4, WORD: 20,   // messages of one's own: how many one keeps, and their letters
     MOVES: 15,   // how many goal celebrations there are (PARTY in index.html)

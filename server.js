@@ -255,7 +255,8 @@ function skillsAre(c, s) {
 }
 // ---- Uniforms: a team wears that of the club most of its people belong to. Chosen for each match; the first seconds still count, for that is when the lobby tells of the clubs ----
 const titleOf = v => typeof v === 'string' && Sim.KIT.titleName(v) ? v : '';
-const clubOf = o => o && typeof o === 'object' && typeof o.tag === 'string' && /^c[a-z0-9]{4,20}$/.test(o.tag) ? { tag: o.tag, name: Sim.cleanText(o.name, Sim.KIT.CLUB.NAME), kit: Sim.isKit(o.kit) ? o.kit : 0, style: typeof o.style === 'string' && Object.hasOwn(Sim.KIT.STYLES, o.style) ? o.style : '', form: Sim.isForm(o.form) ? o.form : '', crest: Sim.isCrest(o.crest) ? o.crest : 0, gk: Sim.tidyKeeper(o.gk), boss: o.boss === true } : null;
+const castOf = o => { const men = (Array.isArray(o.men) ? o.men.slice(0, 40) : []).map(Sim.tidyMan).filter(Sim.isMan); return { men, line: Sim.tidyLine(o.line, men) }; };   // the club's own CPUs, and who waits for which place
+const clubOf = o => o && typeof o === 'object' && typeof o.tag === 'string' && /^c[a-z0-9]{4,20}$/.test(o.tag) ? { tag: o.tag, name: Sim.cleanText(o.name, Sim.KIT.CLUB.NAME), kit: Sim.isKit(o.kit) ? o.kit : 0, style: typeof o.style === 'string' && Object.hasOwn(Sim.KIT.STYLES, o.style) ? o.style : '', form: Sim.isForm(o.form) ? o.form : '', crest: Sim.isCrest(o.crest) ? o.crest : 0, gk: Sim.tidyKeeper(o.gk), ...castOf(o), boss: o.boss === true } : null;
 let dyes = [[0, 0], [0, 0]], clad = ['', ''], styles = ['', ''];   // for each team: which uniform (0 = none), and 1 = the away version; whose it is; the club skill on it
 const powers = () => styles.map((k, t) => k ? Sim.KIT.stylePow(people().filter(c => teamOf(c.i) === t && c.club && c.club.tag === clad[t]).length) : 0);   // how strong the club skill of the uniform is
 const styleOf = (team, k) => styles[team] === k ? powers()[team] : 0;
@@ -267,7 +268,23 @@ function dyeTeams(fresh) {
   });
   const [x, y] = Sim.kitPair(a, b); dyes = [[a, x], [b, y]]; clad = tags; styles = on;
   const top = [0, 1].map(clubFor), now = top.map(c => c ? c.form : ''); keepers = top.map(c => c ? c.gk : null); if (now.join() !== forms.join()) { forms = now; reshape(); for (const p of body) { p.line = spotOf(p)[2]; if (p.style && !styleOk(p, p.style)) p.style = null; } } else for (const p of body) if (p.style === 'sweep' && keepers[p.team]) p.style = null;
+  if (!arena) castTeams(top);
 }
+// ---- The club's own CPUs: each stays in the place found for him until the uniforms change again. A person who takes the place has it, and when they go he is there ----
+const EDGE = { run: 0.06, kick: 0.08, aim: 1, far: 0.12, pass: 0.7, zip: 0.1, look: 0.5, win: 0.4, leg: 10 };   // what a figure of 1 brings: speed; a harder and a better placed shot, from further out; a pass that strays less, is harder to cut out and goes to somebody free; the ball won sooner and from further away
+const ABLE = Object.keys(Sim.KIT.HELPER.FIG), able = (p, k) => p.man && !seat[p.i] ? p.man.fig[ABLE.indexOf(k)] : 0;
+const giftOk = (p, k) => { const { GIFTS, PLACE } = Sim.KIT.HELPER; return GIFTS[''].split(' ').includes(k) || Object.keys(GIFTS).some(kind => kind && GIFTS[kind].split(' ').includes(k) && Sim.seatIs(fmt.size, p.role, kind, forms[p.team]) && (kind !== 'DF' || !PLACE[k] || Sim.seatIs(fmt.size, p.role, PLACE[k], forms[p.team]))); };
+function castTeams(top) {
+  for (const t of [0, 1]) {
+    const c = top[t], at = c && c.men.length ? Sim.castMen(fmt.size, forms[t], c.line, c.men, r => seat[r + t * fmt.size]) : {}, us = body.filter(p => p.team === t && p.role); if (us.every(p => (p.man || null) === (at[p.role] || null))) continue;
+    for (const p of us) if (p.man || at[p.role]) Object.assign(p, { man: at[p.role] || null, gift: null, style: null, dash: 0, lateAt: 0 });
+    for (const p of us) if (p.man) {   // what does not work in this place rests; so does a style another of them has
+      if (p.man.gift && giftOk(p, p.man.gift)) p.gift = p.man.gift; const k = p.man.act; if (!k || !styleOk(p, k)) continue;
+      const mates = us.filter(q => q !== p && (q.style === k || FORWARD.includes(k) && FORWARD.includes(q.style))); if (mates.some(q => q.man)) continue; for (const q of mates) q.style = null; p.style = k;
+    }
+  }
+}
+const menTold = () => Object.fromEntries(body.filter(p => p.man).map(p => [p.i, { name: p.man.name, rank: p.man.rank, look: p.man.look }]));
 // ---- Formations: a team stands as the club most of its people belong to wants it, with or without a uniform; changes when the uniforms do ----
 let forms = ['', ''], SHAPE = [], keepers = [null, null];   // keepers: the club's own, in the place of the usual one
 const spotOf = p => SHAPE[p.team].spots[p.role], reshape = () => { SHAPE = forms.map(f => Sim.shapeOf(fmt.size, f)); };
@@ -446,7 +463,7 @@ function newMatch() {
   Object.assign(game, { score: [0, 0], clock: MATCH, first: Math.random() < 0.5 ? 0 : 1 });
   for (const c of crew()) Object.assign(c, { again: false, secs: 0, goals: 0, actAt: game.now, idle: 0 });
   for (const p of body) Object.assign(p, { fouls: 0, yellow: 0, out: 0, off: false });
-  const some = body.some(p => p.style); giveGifts(); if (some || body.some(p => p.style)) tellNames();
+  const some = body.some(p => p.style), men = JSON.stringify(menTold()); giveGifts(); castTeams([0, 1].map(clubFor)); if (some || body.some(p => p.style) || JSON.stringify(menTold()) !== men) tellNames();
   stats = body.map(() => Object.fromEntries(FIGURES.map(k => [k, 0]))); heat = body.map(() => new Uint16Array(HEAT[0] * HEAT[1])); held = [0, 0];
   kickoff();
 }
@@ -511,7 +528,7 @@ function tellNames() {
   renamed = false; dyeTeams(); const v = {}, clubs = {}, titles = {}, free = freeSeat() === undefined ? 0 : 1;   // free: is there a place for one who watches
   for (const c of people()) { if (c.name) v[c.i] = c.name; if (c.club) clubs[c.i] = c.club.name; if (c.title) titles[c.i] = c.title; }
   const tops = [0, 1].map(clubFor), caps = people().filter(c => c.club && c.club.boss && tops[teamOf(c.i)].tag === c.club.tag).map(c => c.i);   // the captain of the club a team plays as wears the band
-  for (const c of [...people(), ...watchers()]) c.send({ t: 'names', v, free, clubs, titles, caps, kits: dyes, styles, pow: powers(), forms, gks: keepersTold(), crests: tops.map(c => c ? c.crest : 0), acts: stylesTold() });
+  for (const c of [...people(), ...watchers()]) c.send({ t: 'names', v, free, clubs, titles, caps, kits: dyes, styles, pow: powers(), forms, gks: keepersTold(), men: menTold(), crests: tops.map(c => c ? c.crest : 0), acts: stylesTold() });
   if (game.mode === 'gather') return tellHall();
   for (const c of socks) if (c.choosing || c.browse && c.watch) c.send(chartFor(c));
 }
@@ -694,11 +711,10 @@ const PERKS = ['sly', 'act', 'maker', 'line', 'giant', 'toss', 'mood', 'coach', 
 const fits = (p, k, kind) => has(p, k) * (Sim.seatIs(fmt.size, p.role, kind, forms[p.team]) ? 1 : 0.3 + 0.7 * styleOf(p.team, 'total'));   // a little anywhere, all of it in the right place
 // Now and then a CPU has one skill of its own for a match, never more. Only those that do something in the hands of a CPU, and in the right place
 const GIFTED = process.env.GIFTED !== undefined ? +process.env.GIFTED : process.env.SIMTEST ? 0 : 0.25;   // how many of them
-const GIFTS = { '': 'speed horse oni slip glass cut hunter slide read air giant act sly counter wall duo', FW: 'goal middle knuckle press brink', MF: 'maker water thru middle lob', DF: 'line coach last kaiser toss lob' };
-const PLACE = { line: 'CB', kaiser: 'CB', toss: 'SB', lob: 'SB' };
+const { GIFTS, PLACE } = Sim.KIT.HELPER;
 function giveGifts() {
   for (const p of body) {
-    p.gift = null; if (!p.role || Math.random() >= GIFTED) continue;
+    p.man = p.gift = null; if (!p.role || Math.random() >= GIFTED) continue;
     const all = []; for (const kind in GIFTS) if (!kind || Sim.seatIs(fmt.size, p.role, kind, forms[p.team])) for (const k of GIFTS[kind].split(' ')) if (kind !== 'DF' || !PLACE[k] || Sim.seatIs(fmt.size, p.role, PLACE[k], forms[p.team])) all.push(k, ...(Sim.KIT.starsOf(k) < 3 ? [k] : []), ...(Sim.KIT.starsOf(k) < 2 ? [k] : []));   // the rare ones are rare here too
     p.gift = all[Math.floor(Math.random() * all.length)];
   }
@@ -940,26 +956,26 @@ function findPass(p, far) {
     if (d0 < 130 || d > (far ? 1500 : deep ? 1250 : 850)) continue;
     let free = 400; for (const e of body) if (e.team !== p.team) free = Math.min(free, gap(e, q));
     const open = lane(p.team, x, y), ahead = (Math.hypot(g.x - ball.x, g.y - ball.y) - Math.hypot(g.x - x, g.y - y)) / 600;
-    const s = clamp(open / 110, 0, 1) + clamp(free / 220, 0, 1) * 0.7 + clamp(ahead, -1, 1) * 0.9 - d / 2200 + (seat[q.i] ? 0.35 : 0) + (q.i === call ? 0.9 : 0) + (runs ? 0.9 : 0) - 0.9 + (deep && open > 80 ? d / 3200 + Math.abs(x - ball.x) / FW * 0.5 + (runs ? 0.3 : 0) : 0) + rand(-0.12, 0.12);
+    const s = clamp(open / 110, 0, 1) + clamp(free / 220, 0, 1) * 0.7 + clamp(ahead, -1, 1) * 0.9 - d / 2200 + (seat[q.i] ? 0.35 : 0) + (q.i === call ? 0.9 : 0) + (runs ? 0.9 : 0) - 0.9 + (deep && open > 80 ? d / 3200 + Math.abs(x - ball.x) / FW * 0.5 + (runs ? 0.3 : 0) : 0) + rand(-0.12, 0.12) * (1 - EDGE.pass * able(p, 'pass')) + (clamp(open / 160, 0, 1) - 0.5) * EDGE.look * able(p, 'pass');
     if (s > top) { top = s; best = { x, y, d, open }; }
   }
   return best;
 }
 const wildly = p => gifted(p, 'horse') ? rand(-0.05, 0.05) : 0;   // what a wild one adds to every kick
 function sendPass(p, to, cool) {
-  const sure = gifted(p, 'glass') || gifted(p, 'lob') || gifted(p, 'thru') ? 0.3 : 1, ang = Math.atan2(to.y - ball.y, to.x - ball.x) + rand(-0.04, 0.04) * sure + wildly(p);
+  const sure = gifted(p, 'glass') || gifted(p, 'lob') || gifted(p, 'thru') ? 0.3 : 1, ang = Math.atan2(to.y - ball.y, to.x - ball.x) + rand(-0.04, 0.04) * sure * (1 - EDGE.pass * able(p, 'pass')) + wildly(p);
   if (gifted(p, 'wall')) faster(p, 2);
   if (to.open < 45 && to.d > 260 || to.d > 800) {   // over their heads
     const T = clamp(to.d / 560, 0.7, 1.9); strike(p, ang, to.d / T * 1.02, Sim.G * T / 2, cool);
-  } else strike(p, ang, clamp((to.d * 0.95 + 190) * (gifted(p, 'thru') ? 1.1 : 1), 280, 900), 0, cool);
+  } else strike(p, ang, clamp((to.d * 0.95 + 190) * (gifted(p, 'thru') ? 1.1 : 1) * (1 + EDGE.zip * able(p, 'pass')), 280, 900), 0, cool);
 }
 function playBall(p) {   // a CPU at the ball decides
   const g = goalOf(p.team), d = Math.hypot(g.x - ball.x, g.y - ball.y), toGoal = Math.atan2(g.y - ball.y, g.x - ball.x);
   let foe = null, fd = 999; for (const q of body) if (q.team !== p.team && !lying(q)) { const k = gap(q, ball); if (k < fd) { fd = k; foe = q; } }
-  const wide = Math.abs(Math.sin(toGoal)), range = clamp(FH * 0.258, 430, 820) * (gifted(p, 'middle') ? 1.25 : 1), k = GW / 222;   // wide: 1 in front of the goal, 0 on the end line
+  const wide = Math.abs(Math.sin(toGoal)), good = able(p, 'shot'), range = clamp(FH * 0.258, 430, 820) * (gifted(p, 'middle') ? 1.25 : 1) * (1 + EDGE.far * good), k = GW / 222;   // wide: 1 in front of the goal, 0 on the end line
   if (d < range && wide > 0.4 && (d < range * 0.585 || Math.random() < 0.75)) {   // aims for whichever side of the goal is more open
-    const l = lane(p.team, g.x - 75 * k, g.y), r = lane(p.team, g.x + 75 * k, g.y), x = g.x + (l + rand(-15, 15) > r ? -1 : 1) * (gifted(p, 'goal') || gifted(p, 'glass') ? rand(75, 105) : rand(45, 122)) * k;
-    strike(p, Math.atan2(g.y - ball.y, x - ball.x) + wildly(p), rand(680, 940) * (gifted(p, 'goal') || gifted(p, 'middle') && d > range * 0.6 ? 1.08 : 1), Math.random() < 0.6 ? rand(50, 190) : 0, 0.9);
+    const l = lane(p.team, g.x - 75 * k, g.y), r = lane(p.team, g.x + 75 * k, g.y), x = g.x + (l + rand(-15, 15) > r ? -1 : 1) * (gifted(p, 'goal') || gifted(p, 'glass') ? rand(75, 105) : rand(45 + 33 * EDGE.aim * good, 122 - 17 * EDGE.aim * good)) * k;
+    strike(p, Math.atan2(g.y - ball.y, x - ball.x) + wildly(p), rand(680, 940) * (gifted(p, 'goal') || gifted(p, 'middle') && d > range * 0.6 ? 1.08 : 1) * (1 + EDGE.kick * good), Math.random() < 0.6 ? rand(50, 190) : 0, 0.9);
     if (gifted(p, 'knuckle') && d > 260) Object.assign(ball, { knuckle: 1, sway: 0, swayT: 0.08, vz: Math.max(ball.vz, 120) });
     return;
   }
@@ -985,7 +1001,7 @@ function playBall(p) {   // a CPU at the ball decides
   strike(p, a, fd < 150 ? 270 : 330, 0, 0.25);
 }
 function run(p, x, y, sp, dt, look) {
-  if (p.heldT > 0) sp *= gifted(p, 'oni') ? 0.88 : 0.45; if (gifted(p, 'speed') || gifted(p, 'horse')) sp *= 1.06; if (p.boostT > 0) sp *= 1 + 0.08 * p.boostK; sp *= 1 + 0.03 * game.giant[p.team];
+  if (p.heldT > 0) sp *= gifted(p, 'oni') ? 0.88 : 0.45; if (gifted(p, 'speed') || gifted(p, 'horse')) sp *= 1.06; if (p.boostT > 0) sp *= 1 + 0.08 * p.boostK; sp *= 1 + 0.03 * game.giant[p.team]; if (p.man) sp *= 1 + EDGE.run * able(p, 'run');
   const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), v = sp * clamp((d - 4) / 40, 0, 1), k = Math.min(1, dt * 6);
   p.vx += ((d ? dx / d * v : 0) - p.vx) * k; p.vy += ((d ? dy / d * v : 0) - p.vy) * k;
   const f = Math.hypot(p.vx, p.vy) > 40 && !look ? Math.atan2(p.vy, p.vx) : Math.atan2(ball.y - p.y, ball.x - p.x);
@@ -1020,10 +1036,10 @@ function cpu(p, dt) {
     Object.assign(p, { headT: 0.25, face: a, cool: 0.6 }); if (ball.z > 56) p.vz = 200; touched(p, 0.35); return;
   }
   // at the feet: at once when it is free, after a moment when an opponent shields it
-  const home = gifted(p, 'last') && up(1 - p.team, p.y) < FH * 0.3, leg = own === null && game.last >= 0 && teamOf(game.last) !== p.team && (gifted(p, 'cut') || home) ? 48 : 33;   // the leg goes out for a pass of theirs
+  const home = gifted(p, 'last') && up(1 - p.team, p.y) < FH * 0.3, leg = own === null && game.last >= 0 && teamOf(game.last) !== p.team && (gifted(p, 'cut') || home) ? 48 : 33 + EDGE.leg * able(p, 'guard');   // the leg goes out for a pass of theirs
   if (d < leg && ball.z < 26 && game.hold < 0) {
     p.near += dt;
-    if (p.cool <= 0 && p.near > (theirs ? (own.keep > game.now ? 0.9 : 0.42) * (gifted(p, 'hunter') || home ? 0.7 : 1) : 0.04)) {
+    if (p.cool <= 0 && p.near > (theirs ? (own.keep > game.now ? 0.9 : 0.42) * (gifted(p, 'hunter') || home ? 0.7 : 1) * (1 - EDGE.win * able(p, 'guard')) : 0.04)) {
       if (styled(p, 'target') && !theirs && game.now - (p.heldUp ?? -9) > 3 && body.some(q => q.team !== p.team && !lying(q) && gap(q, p) < 95)) {   // back to the man behind him: holds it until the others have come up
         p.heldUp = game.now; Object.assign(ball, { vx: p.vx * 0.4, vy: p.vy * 0.4, vz: 0, spin: 0, back: 0, knuckle: 0 }); touched(p, 0.45); p.keep = game.now + 0.7; p.cool = 0.5; return;
       }
@@ -1361,4 +1377,4 @@ if (LOBBY) {
   if (process.send) { process.on('message', m => { if (m === 'stop') leave(); }); process.on('disconnect', leave); }
 }
 
-if (process.env.SIMTEST) module.exports = { giveGifts, styled, aceOf, playBall, findPass, think, aim, slots, withBall, lookFor, called, hands, keepers: v => v ? keepers = v : keepers, touched, through, keeper, coached, cheerUp, noteTouch, tellGiant, seen, run, ref, clearChance, figures: () => [stats, heat, held], step, game, body, ball, newMatch, seat, snapshot, setFormat, fmt, whistle, foulBy, sides: () => sides, forms: () => forms, spotOf, place };
+if (process.env.SIMTEST) module.exports = { EDGE, castTeams, menTold, giveGifts, styled, aceOf, playBall, findPass, think, aim, slots, withBall, lookFor, called, hands, keepers: v => v ? keepers = v : keepers, touched, through, keeper, coached, cheerUp, noteTouch, tellGiant, seen, run, ref, clearChance, figures: () => [stats, heat, held], step, game, body, ball, newMatch, seat, snapshot, setFormat, fmt, whistle, foulBy, sides: () => sides, forms: () => forms, spotOf, place };
