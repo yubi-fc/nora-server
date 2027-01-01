@@ -1,13 +1,13 @@
 {
- "ver": "0.10.53",
+ "ver": "0.10.54",
  "node": 22,
- "note": "ロビー v0.10.53 に合わせた版です。部屋の動きは変わっていません。v0.10.36 より前の版には安全のための修正が入っていないので、新しい版に上げてください。",
+ "note": "ロビー v0.10.54 に合わせた版です。部屋の動きは変わっていません。v0.10.36 より前の版には安全のための修正が入っていないので、新しい版に上げてください。",
  "files": {
   "server.js": "aecd1bf9a16932aa7e1cbb27f10cfa2731f1cc11d6639b61868b8459335fef23",
-  "shared.js": "24a25370474bdc27c92fe89e01c7eb3715193602b533e5c385c4601dba6796f1",
+  "shared.js": "8295281e38895cb4e3510c21b19725b3720acd991039c2a7c68fbedacaa62ce8",
   "tunnel.js": "9716b59f6fc895ee0ce27b9683bb148c27d70c5693f9c48a6a923ebcc2a1546f",
   "host.html": "3fd788d62cd056ea8a71a595662116b7f15906887ac1265e9b3e486b3646b1b8",
   "update.js": "50de50685e1d625a8f488889163454ae1a38554c7ba2c271ae35afa3b84f6b77"
  },
- "sig": "2eqMXk71yP06CCD2rRHZfpZEXgoTlA84lkVUpUkNMXPCjGNItVJ8gEl5DOz2knM7nFI6w8BzrAgOdG3SM+VgBg=="
+ "sig": "uMCu/2q1EOXKV1+F3NmIPSKSPZBxSNF5ROXbKs9aprw9W/w0pYbnD+KviuLlaiZWsCiymWDFPRtgR9qZuCnNBw=="
 }
